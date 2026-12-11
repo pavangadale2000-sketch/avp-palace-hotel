@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block title %}Official Receipt: {{ payment.payment_reference }}{% endblock %}
+{% block page_title %}Official Payment Receipt{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+            <a href="{{ url_for('payments.index') }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Payments
+            </a>
+            <button onclick="window.print()" class="btn btn-navy btn-sm">
+                <i class="bi bi-printer me-1"></i> Print Official Receipt
+            </button>
+        </div>
+
+        <div class="card-palace p-5 bg-white shadow-sm border" id="printableReceipt">
+            <!-- Receipt Header -->
+            <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <div class="brand-crest" style="width: 36px; height: 36px; font-size: 1.2rem; background: #C49A45; color: #101D36; border-radius: 6px; display: flex; align-items: center; justify-content: center;">
+                            <i class="bi bi-crown"></i>
+                        </div>
+                        <h2 class="h4 mb-0 fw-bold text-navy" style="letter-spacing: 1px;">{{ config.HOTEL_NAME }}</h2>
+                    </div>
+                    <div class="text-gold fw-bold small text-uppercase" style="letter-spacing: 2px;">{{ config.HOTEL_SUBTITLE }}</div>
+                    <small class="text-muted d-block mt-2">{{ config.HOTEL_ADDRESS }}</small>
+                    <small class="text-muted">Tel: {{ config.HOTEL_PHONE }} | Email: {{ config.HOTEL_EMAIL }}</small>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-dark px-3 py-2 text-uppercase mb-2" style="letter-spacing: 1px;">Payment Receipt</span>
+                    <div class="fw-bold fs-6 text-navy">{{ payment.payment_reference }}</div>
+                    <small class="text-muted d-block">Issued: {{ payment.payment_date }}</small>
+                </div>
+            </div>
+
+            <!-- Receipt Meta Details -->
+            <div class="row g-4 mb-4">
+                <div class="col-6">
+                    <h6 class="text-muted small fw-bold text-uppercase mb-1">Received From (Guest)</h6>
+                    <strong class="fs-6">{{ payment.customer_name }}</strong>
+                    <div class="small text-muted">{{ payment.customer_email }}</div>
+                    <div class="small text-muted">{{ payment.customer_phone }}</div>
+                </div>
+                <div class="col-6 text-end">
+                    <h6 class="text-muted small fw-bold text-uppercase mb-1">Reservation Info</h6>
+                    <div>Booking Ref: <strong>{{ payment.booking_reference }}</strong></div>
+                    <div>Room: <strong>Room {{ payment.room_number }}</strong> ({{ payment.room_type_name }})</div>
+                    <div class="small text-muted">Stay: {{ payment.check_in_date }} &rarr; {{ payment.check_out_date }}</div>
+                </div>
+            </div>
+
+            <!-- Receipt Table -->
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Description</th>
+                            <th>Payment Mode</th>
+                            <th>Transaction Ref</th>
+                            <th class="text-end">Amount Paid (INR)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <strong>Payment Towards Hotel Folio</strong>
+                                <div class="small text-muted">{{ payment.notes or 'Guest settlement towards room accommodation & services.' }}</div>
+                            </td>
+                            <td>{{ payment.payment_method }}</td>
+                            <td><code>{{ payment.transaction_reference or 'N/A' }}</code></td>
+                            <td class="text-end fs-5 fw-bold text-success">
+                                ₹{{ "{:,.2f}".format(payment.amount) }}
+                            </td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-light fw-bold">
+                            <td colspan="3" class="text-end">Total Amount Credited:</td>
+                            <td class="text-end text-success fs-5">₹{{ "{:,.2f}".format(payment.amount) }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- Signatures / Footer -->
+            <div class="row mt-5 pt-4 border-top">
+                <div class="col-6">
+                    <div class="text-muted small">Received & Recorded By:</div>
+                    <div class="fw-bold mt-1">{{ payment.received_by_name or 'Front Desk Cashier' }}</div>
+                    <small class="text-muted">AVP Palace Front Office</small>
+                </div>
+                <div class="col-6 text-end">
+                    <div class="text-muted small">Authorized Hotel Signatory</div>
+                    <div class="mt-4 border-top d-inline-block pt-1" style="width: 180px;">
+                        <small class="text-muted">Official Cashier Stamp</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center mt-4 pt-3 border-top text-muted small">
+                Thank you for choosing AVP Palace. We hope you enjoy a serene and luxurious stay.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

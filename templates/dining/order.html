@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Dining Order & KOT{% endblock %}
+{% block page_title %}New Kitchen Order Ticket (KOT){% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card-palace mb-4">
+            <div class="card-header-palace">
+                <h5><i class="bi bi-cart-plus-fill"></i> New Order Entry</h5>
+                <a href="{{ url_for('dining.index') }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Orders
+                </a>
+            </div>
+
+            <div class="card-body-palace">
+                <form method="POST" action="{{ url_for('dining.new_order') }}" id="diningOrderForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <!-- Target Selection -->
+                    <div class="row g-3 p-3 bg-light rounded border mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Deliver To / Active Room</label>
+                            <select name="room_stay_id" class="form-select">
+                                <option value="">-- Direct Restaurant Table / Walk-in --</option>
+                                {% for r in active_rooms %}
+                                    <option value="{{ r.room_id }}">
+                                        Room {{ r.room_number }} &bull; {{ r.customer_name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text small">Select in-house room to transfer charge to room bill.</div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Order Category</label>
+                            <select name="order_type" class="form-select">
+                                <option value="Room Service" selected>Room Service</option>
+                                <option value="Restaurant">Restaurant Dining</option>
+                                <option value="Takeaway">Takeaway</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3 d-flex align-items-center">
+                            <div class="form-check mt-3">
+                                <input class="form-check-input" type="checkbox" id="billToRoom" name="is_billed_to_room" value="1" checked>
+                                <label class="form-check-label fw-bold small" for="billToRoom">
+                                    Bill to Guest Room Folio
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Menu Items Selector -->
+                    <h6 class="fw-bold mb-3 text-navy"><i class="bi bi-menu-button-wide me-1"></i> Select Items from Menu</h6>
+                    <div class="row g-3 mb-4" style="max-height: 440px; overflow-y: auto;">
+                        {% for m in menu_items %}
+                        <div class="col-md-6">
+                            <div class="card h-100 border p-3">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="pe-2">
+                                        <div class="fw-bold text-dark">{{ m.item_name }}</div>
+                                        <span class="badge bg-light text-muted border small">{{ m.category_name }}</span>
+                                        <div class="text-success fw-bold mt-1">₹{{ "{:,.2f}".format(m.price) }}</div>
+                                        <small class="text-muted d-block mt-1">{{ m.description or '' }}</small>
+                                    </div>
+                                    <div style="width: 80px;" class="flex-shrink-0">
+                                        <label class="form-label small text-muted mb-1 text-center d-block">Qty</label>
+                                        <input type="number" name="item_qty_{{ m.id }}" class="form-control form-control-sm text-center menu-qty-input"
+                                               data-price="{{ m.price }}" value="0" min="0" max="20">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Footer & Live Total -->
+                    <div class="d-flex justify-content-between align-items-center border-top pt-3">
+                        <div>
+                            <span class="text-muted">Estimated Order Total:</span>
+                            <span class="fs-4 fw-bold text-success ms-2" id="orderTotalDisplay">₹0.00</span>
+                        </div>
+                        <button type="submit" class="btn btn-gold px-4 py-2 fw-bold">
+                            <i class="bi bi-send-check me-1"></i> Generate KOT & Send to Kitchen
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Live calculate order total
+    const qtyInputs = document.querySelectorAll('.menu-qty-input');
+    const totalDisplay = document.getElementById('orderTotalDisplay');
+
+    function updateTotal() {
+        let sum = 0;
+        qtyInputs.forEach(input => {
+            const qty = parseInt(input.value || '0');
+            const price = parseFloat(input.getAttribute('data-price') || '0');
+            if (qty > 0) {
+                sum += qty * price;
+            }
+        });
+        totalDisplay.textContent = '₹' + sum.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    qtyInputs.forEach(input => {
+        input.addEventListener('input', updateTotal);
+        input.addEventListener('change', updateTotal);
+    });
+</script>
+{% endblock %}
+

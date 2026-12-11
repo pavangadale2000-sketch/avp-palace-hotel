@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}Record Payment{% endblock %}
+{% block page_title %}Receive Guest Payment{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card-palace">
+            <div class="card-header-palace">
+                <h5><i class="bi bi-cash-coin text-success"></i> Payment Entry Form</h5>
+                <a href="{{ url_for('payments.index') }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Ledger
+                </a>
+            </div>
+
+            <div class="card-body-palace">
+                <form method="POST" action="{{ url_for('payments.record') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <label class="form-label fw-bold">Select Active Booking / Reservation <span class="text-danger">*</span></label>
+                            <select name="booking_id" id="bookingSelect" class="form-select" required>
+                                <option value="">-- Choose Reservation --</option>
+                                {% for b in active_bookings %}
+                                    <option value="{{ b.id }}" {% if selected_booking_id == b.id|string %}selected{% endif %}>
+                                        {{ b.booking_reference }} - {{ b.customer_name }} (Room {{ b.room_number }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        {% if fin %}
+                        <div class="col-12 p-3 bg-light rounded border">
+                            <div class="row g-2 text-center">
+                                <div class="col-4">
+                                    <small class="text-muted d-block">Total Billed</small>
+                                    <strong>₹{{ "{:,.2f}".format(fin.total_billed) }}</strong>
+                                </div>
+                                <div class="col-4">
+                                    <small class="text-muted d-block">Already Received</small>
+                                    <strong class="text-success">₹{{ "{:,.2f}".format(fin.total_paid) }}</strong>
+                                </div>
+                                <div class="col-4">
+                                    <small class="text-muted d-block">Current Balance</small>
+                                    <strong class="text-danger fs-6">₹{{ "{:,.2f}".format(fin.outstanding_balance) }}</strong>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Payment Amount (₹) <span class="text-danger">*</span></label>
+                            <input type="number" name="amount" class="form-control fw-bold" step="0.01" min="1"
+                                   value="{{ fin.outstanding_balance if fin else '' }}" placeholder="e.g. 5000" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Payment Method <span class="text-danger">*</span></label>
+                            <select name="payment_method" class="form-select" required>
+                                <option value="Cash" selected>Cash</option>
+                                <option value="UPI">UPI</option>
+                                <option value="Card">Credit / Debit Card</option>
+                                <option value="Bank Transfer">Bank Transfer</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label fw-bold">Transaction / Reference ID</label>
+                            <input type="text" name="transaction_reference" class="form-control" placeholder="UPI reference, card auth code, or cash receipt ID">
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label fw-bold">Notes / Description</label>
+                            <input type="text" name="notes" class="form-control" placeholder="Advance deposit, mid-stay settlement, room service payment...">
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-top d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('payments.index') }}" class="btn btn-light border">Cancel</a>
+                        <button type="submit" class="btn btn-gold px-4">
+                            <i class="bi bi-check-circle me-1"></i> Submit Payment & Issue Receipt
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Reload page with selected booking to show financial breakdown
+    const bSelect = document.getElementById('bookingSelect');
+    if (bSelect) {
+        bSelect.addEventListener('change', function () {
+            if (bSelect.value && !window.location.search.includes('booking_id=' + bSelect.value)) {
+                window.location.href = "{{ url_for('payments.record') }}?booking_id=" + bSelect.value;
+            }
+        });
+    }
+</script>
+{% endblock %}
+

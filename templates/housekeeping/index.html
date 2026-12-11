@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+
+{% block title %}Housekeeping Management{% endblock %}
+{% block page_title %}Housekeeping & Sanitation Tasks{% endblock %}
+
+{% block content %}
+<!-- Metrics Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card stat-warning">
+            <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+            <div class="stat-content">
+                <div class="stat-label">Pending Cleaning</div>
+                <div class="stat-value">{{ stats.pending_count or 0 }}</div>
+                <div class="stat-subtext">Awaiting staff pickup</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card stat-info">
+            <div class="stat-icon"><i class="bi bi-arrow-repeat"></i></div>
+            <div class="stat-content">
+                <div class="stat-label">In Progress</div>
+                <div class="stat-value">{{ stats.in_progress_count or 0 }}</div>
+                <div class="stat-subtext">Currently being serviced</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card stat-danger">
+            <div class="stat-icon"><i class="bi bi-tools"></i></div>
+            <div class="stat-content">
+                <div class="stat-label">Maintenance Required</div>
+                <div class="stat-value">{{ stats.maintenance_count or 0 }}</div>
+                <div class="stat-subtext">Rooms blocked from booking</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card stat-success">
+            <div class="stat-icon"><i class="bi bi-check-circle"></i></div>
+            <div class="stat-content">
+                <div class="stat-label">Completed Tasks</div>
+                <div class="stat-value">{{ stats.completed_count or 0 }}</div>
+                <div class="stat-subtext">Sanitized & room restored</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card-palace mb-4">
+    <div class="card-header-palace">
+        <h5><i class="bi bi-brush-fill text-navy"></i> Housekeeping Work Orders</h5>
+        <button class="btn btn-gold btn-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#newTaskModal">
+            <i class="bi bi-plus-circle"></i> Create Housekeeping Task
+        </button>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="card-body-palace border-bottom bg-light py-2">
+        <form method="GET" action="{{ url_for('housekeeping.index') }}" class="d-flex gap-2 align-items-center">
+            <span class="small fw-bold text-muted">Filter Task Status:</span>
+            <select name="status" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                <option value="">All Tasks</option>
+                <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+                <option value="In Progress" {% if status_filter == 'In Progress' %}selected{% endif %}>In Progress</option>
+                <option value="Completed" {% if status_filter == 'Completed' %}selected{% endif %}>Completed</option>
+                <option value="Maintenance Required" {% if status_filter == 'Maintenance Required' %}selected{% endif %}>Maintenance Required</option>
+            </select>
+            {% if status_filter %}
+                <a href="{{ url_for('housekeeping.index') }}" class="btn btn-sm btn-outline-secondary">Clear</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <div class="card-body-palace p-0">
+        {% if tasks %}
+            <div class="table-responsive">
+                <table class="table table-palace mb-0">
+                    <thead>
+                        <tr>
+                            <th>Task ID</th>
+                            <th>Room</th>
+                            <th>Service Type</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                            <th>Assigned Staff</th>
+                            <th>Status</th>
+                            <th>Created Timestamp</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in tasks %}
+                        <tr>
+                            <td>#{{ t.id }}</td>
+                            <td>
+                                <strong class="fs-6">Room {{ t.room_number }}</strong>
+                                <small class="d-block text-muted">Current Room: {{ t.room_current_status }}</small>
+                            </td>
+                            <td><strong>{{ t.task_type }}</strong></td>
+                            <td><small class="text-muted">{{ t.task_description or '-' }}</small></td>
+                            <td>
+                                {% if t.priority == 'Urgent' %}
+                                    <span class="badge bg-danger">Urgent</span>
+                                {% elif t.priority == 'High' %}
+                                    <span class="badge bg-warning text-dark">High</span>
+                                {% elif t.priority == 'Medium' %}
+                                    <span class="badge bg-info text-dark">Medium</span>
+                                {% else %}
+                                    <span class="badge bg-light text-muted border">Low</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ t.staff_name or 'Unassigned' }}</td>
+                            <td>
+                                {% if t.status == 'Pending' %}
+                                    <span class="badge-status badge-pending">Pending</span>
+                                {% elif t.status == 'In Progress' %}
+                                    <span class="badge-status badge-booked">In Progress</span>
+                                {% elif t.status == 'Completed' %}
+                                    <span class="badge-status badge-available">Completed</span>
+                                {% elif t.status == 'Maintenance Required' %}
+                                    <span class="badge-status badge-maintenance">Maintenance</span>
+                                {% endif %}
+                            </td>
+                            <td><small class="text-muted">{{ t.created_at }}</small></td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-secondary py-0 px-2" data-bs-toggle="modal" data-bs-target="#updateModal{{ t.id }}" title="Update Task Status">
+                                    <i class="bi bi-pencil-square"></i> Update
+                                </button>
+
+                                <!-- Update Task Modal -->
+                                <div class="modal fade" id="updateModal{{ t.id }}" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <form action="{{ url_for('housekeeping.update_task', id=t.id) }}" method="POST">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <div class="modal-header">
+                                                    <h6 class="modal-title fw-bold">Update Task #{{ t.id }} - Room {{ t.room_number }}</h6>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <div class="mb-3">
+                                                        <label class="form-label fw-bold">Status</label>
+                                                        <select name="status" class="form-select">
+                                                            <option value="Pending" {% if t.status == 'Pending' %}selected{% endif %}>Pending</option>
+                                                            <option value="In Progress" {% if t.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                                                            <option value="Completed" {% if t.status == 'Completed' %}selected{% endif %}>Completed (Restore Room to Available)</option>
+                                                            <option value="Maintenance Required" {% if t.status == 'Maintenance Required' %}selected{% endif %}>Maintenance Required (Block Room)</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="mb-3">
+                                                        <label class="form-label fw-bold">Assign Staff</label>
+                                                        <select name="assigned_staff_id" class="form-select">
+                                                            <option value="">-- Leave as Current / Unassigned --</option>
+                                                            {% for s in staff_members %}
+                                                                <option value="{{ s.id }}" {% if t.assigned_staff_id == s.id %}selected{% endif %}>{{ s.full_name }} ({{ s.role }})</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                    <div class="mb-3">
+                                                        <label class="form-label fw-bold">Service Notes</label>
+                                                        <textarea name="notes" class="form-control" rows="2" placeholder="Cleanliness audit notes, linen status...">{{ t.notes or '' }}</textarea>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                    <button type="submit" class="btn btn-sm btn-gold">Save Update</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="bi bi-brush empty-state-icon"></i>
+                <h6>No housekeeping tasks active</h6>
+                <p>All rooms are currently serviced and clean.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- New Task Modal -->
+<div class="modal fade" id="newTaskModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('housekeeping.new_task') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h6 class="modal-title fw-bold">Create Housekeeping Work Order</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Select Room <span class="text-danger">*</span></label>
+                        <select name="room_id" class="form-select" required>
+                            <option value="">-- Choose Room --</option>
+                            {% for r in rooms %}
+                                <option value="{{ r.id }}">Room {{ r.room_number }} (Status: {{ r.status }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-bold">Task Type</label>
+                            <select name="task_type" class="form-select">
+                                <option value="Cleaning" selected>Standard Cleaning</option>
+                                <option value="Deep Clean">Deep Clean</option>
+                                <option value="Linen Change">Linen Change</option>
+                                <option value="Inspection">Supervisor Inspection</option>
+                                <option value="Maintenance Check">Maintenance Check</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-bold">Priority</label>
+                            <select name="priority" class="form-select">
+                                <option value="Low">Low</option>
+                                <option value="Medium" selected>Medium</option>
+                                <option value="High">High</option>
+                                <option value="Urgent">Urgent</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Assign Staff Member</label>
+                        <select name="assigned_staff_id" class="form-select">
+                            <option value="">-- Assign Later --</option>
+                            {% for s in staff_members %}
+                                <option value="{{ s.id }}">{{ s.full_name }} ({{ s.role }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Task Instructions <span class="text-danger">*</span></label>
+                        <textarea name="task_description" class="form-control" rows="3" placeholder="Sanitize surfaces, replace bedding, restock coffee and toiletries..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-gold">Create Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

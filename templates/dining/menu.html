@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}Restaurant Menu Directory{% endblock %}
+{% block page_title %}Dining & Room Service Menu{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Menu Items List -->
+    <div class="col-lg-8">
+        <div class="card-palace">
+            <div class="card-header-palace">
+                <h5><i class="bi bi-book-half text-navy"></i> Hotel Menu Catalog</h5>
+                <a href="{{ url_for('dining.index') }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to KOT
+                </a>
+            </div>
+
+            <div class="card-body-palace p-0">
+                <div class="table-responsive">
+                    <table class="table table-palace mb-0">
+                        <thead>
+                            <tr>
+                                <th>Item Name</th>
+                                <th>Category</th>
+                                <th>Price</th>
+                                <th>Availability</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in items %}
+                            <tr>
+                                <td><strong>{{ item.item_name }}</strong></td>
+                                <td><span class="badge bg-light text-dark border">{{ item.category_name }}</span></td>
+                                <td><strong class="text-success">₹{{ "{:,.2f}".format(item.price) }}</strong></td>
+                                <td>
+                                    {% if item.is_available %}
+                                        <span class="badge bg-success-subtle text-success">Available</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary-subtle text-secondary">Out of Stock</span>
+                                    {% endif %}
+                                </td>
+                                <td><small class="text-muted">{{ item.description or '-' }}</small></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Menu Item Form -->
+    <div class="col-lg-4">
+        <div class="card-palace">
+            <div class="card-header-palace">
+                <h5><i class="bi bi-plus-square"></i> Add Menu Delicacy</h5>
+            </div>
+            <div class="card-body-palace">
+                <form method="POST" action="{{ url_for('dining.menu') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Dish / Item Name <span class="text-danger">*</span></label>
+                        <input type="text" name="item_name" class="form-control" placeholder="e.g. Tandoori Paneer Tikka" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Menu Category <span class="text-danger">*</span></label>
+                        <select name="category_id" class="form-select" required>
+                            {% for cat in categories %}
+                                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Price (₹) <span class="text-danger">*</span></label>
+                        <input type="number" name="price" class="form-control" step="0.01" min="1" placeholder="e.g. 350" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Description / Ingredients</label>
+                        <textarea name="description" class="form-control" rows="3" placeholder="Brief description of dish, spices, dietary markers..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-gold w-100">
+                        <i class="bi bi-check-circle me-1"></i> Add Item to Menu
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

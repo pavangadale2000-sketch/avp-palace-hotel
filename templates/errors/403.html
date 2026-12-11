@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block title %}Access Denied (403){% endblock %}
+{% block page_title %}403 - Forbidden Access{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+    <div class="col-md-6 text-center">
+        <div class="card-palace p-5">
+            <i class="bi bi-shield-lock display-1 text-danger mb-3"></i>
+            <h3 class="fw-bold text-navy">Access Prohibited (403)</h3>
+            <p class="text-muted">
+                You do not have the administrative role privileges required to access this section of AVP Palace Hotel Management System.
+            </p>
+            <div class="mt-4">
+                <a href="{{ url_for('dashboard.index') }}" class="btn btn-navy px-4">
+                    <i class="bi bi-arrow-left me-1"></i> Return to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

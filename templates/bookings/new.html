@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+
+{% block title %}New Room Reservation{% endblock %}
+{% block page_title %}Create New Reservation{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Search / Date Filter Panel -->
+    <div class="col-lg-4">
+        <div class="card-palace mb-4">
+            <div class="card-header-palace">
+                <h5><i class="bi bi-search"></i> Step 1: Availability Criteria</h5>
+            </div>
+            <div class="card-body-palace">
+                <form method="GET" action="{{ url_for('bookings.new') }}">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Planned Arrival Date</label>
+                        <input type="date" id="check_in_date" name="check_in" class="form-control" value="{{ check_in }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Planned Departure Date</label>
+                        <input type="date" id="check_out_date" name="check_out" class="form-control" value="{{ check_out }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Number of Guests</label>
+                        <input type="number" name="guests_count" class="form-control" value="{{ guests_count }}" min="1" max="10" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Room Category Filter</label>
+                        <select name="room_type_id" class="form-select">
+                            <option value="">All Room Types</option>
+                            {% for rt in room_types %}
+                                <option value="{{ rt.id }}" {% if selected_type == rt.id|string %}selected{% endif %}>{{ rt.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-navy w-100">
+                        <i class="bi bi-arrow-repeat me-1"></i> Check Available Inventory
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 2: Choose Room & Confirm Form -->
+    <div class="col-lg-8">
+        <div class="card-palace">
+            <div class="card-header-palace">
+                <h5><i class="bi bi-check2-circle text-gold"></i> Step 2: Select Room & Confirm Guest</h5>
+                <span class="badge bg-success-subtle text-success border border-success-subtle">{{ available_rooms | length }} Rooms Available</span>
+            </div>
+
+            <div class="card-body-palace">
+                {% if available_rooms %}
+                    <form method="POST" action="{{ url_for('bookings.new') }}" id="bookingForm">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="check_in_date" value="{{ check_in }}">
+                        <input type="hidden" name="check_out_date" value="{{ check_out }}">
+                        <input type="hidden" name="guests_count" value="{{ guests_count }}">
+
+                        <!-- Customer Selection -->
+                        <div class="mb-4 p-3 bg-light rounded border">
+                            <label class="form-label fw-bold">Select Guest / Customer <span class="text-danger">*</span></label>
+                            <div class="d-flex gap-2">
+                                <select name="customer_id" class="form-select" required>
+                                    <option value="">-- Choose Existing Customer --</option>
+                                    {% for c in customers %}
+                                        <option value="{{ c.id }}" {% if selected_customer_id == c.id|string %}selected{% endif %}>
+                                            {{ c.full_name }} ({{ c.phone }} &bull; {{ c.email }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <a href="{{ url_for('customers.add') }}" target="_blank" class="btn btn-outline-secondary btn-sm text-nowrap d-flex align-items-center" title="Register new customer in a new tab">
+                                    <i class="bi bi-plus-lg me-1"></i> Register New
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Available Rooms Grid -->
+                        <label class="form-label fw-bold">Select an Available Room <span class="text-danger">*</span></label>
+                        <div class="row g-3 mb-4" style="max-height: 380px; overflow-y: auto;">
+                            {% for r in available_rooms %}
+                            <div class="col-md-6">
+                                <label class="card h-100 border p-3 cursor-pointer room-card-radio" style="cursor: pointer;">
+                                    <div class="d-flex align-items-start gap-2">
+                                        <input type="radio" name="room_id" value="{{ r.id }}" data-rate="{{ r.price_per_night }}" class="form-check-input mt-1" required>
+                                        <div class="flex-grow-1">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <strong class="fs-6 text-navy">Room {{ r.room_number }}</strong>
+                                                <span class="badge bg-primary-subtle text-primary">{{ r.room_type_name }}</span>
+                                            </div>
+                                            <div class="text-muted small mt-1">Floor {{ r.floor }} &bull; Max {{ r.capacity }} Guests</div>
+                                            <div class="text-success fw-bold fs-6 mt-1">₹{{ "{:,.2f}".format(r.price_per_night) }} <small class="text-muted fw-normal">/ night</small></div>
+                                            <small class="text-muted d-block mt-1 text-truncate" title="{{ r.amenities }}">{{ r.amenities or 'AC, Wi-Fi, TV' }}</small>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Pricing Breakdown & Optional Discount -->
+                        <div class="row g-3 p-3 bg-light rounded border mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Promotional Discount (₹)</label>
+                                <input type="number" id="discountInput" name="discount" class="form-control" value="0.00" step="0.01" min="0">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Special Guest Requests</label>
+                                <input type="text" name="special_requests" class="form-control" placeholder="Extra bed, late arrival, quiet floor...">
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center border-top pt-3">
+                            <div>
+                                <span class="text-muted small">Dates:</span> <strong>{{ check_in }}</strong> &rarr; <strong>{{ check_out }}</strong>
+                            </div>
+                            <button type="submit" class="btn btn-gold px-4 py-2 fw-bold">
+                                <i class="bi bi-shield-check me-1"></i> Confirm & Book Reservation
+                            </button>
+                        </div>
+                    </form>
+                {% else %}
+                    <div class="empty-state py-5">
+                        <i class="bi bi-door-closed empty-state-icon"></i>
+                        <h6>No rooms available for selected dates</h6>
+                        <p>All rooms of this type or capacity are currently reserved or occupied. Please select different dates or room categories.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Style radio selections
+    document.querySelectorAll('input[type="radio"][name="room_id"]').forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            document.querySelectorAll('.room-card-radio').forEach(c => c.classList.remove('border-primary', 'bg-light'));
+            if (radio.checked) {
+                radio.closest('.room-card-radio').classList.add('border-primary', 'bg-light');
+            }
+        });
+    });
+</script>
+{% endblock %}
+

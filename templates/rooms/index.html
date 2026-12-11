@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block title %}Room Inventory{% endblock %}
+{% block page_title %}Room Inventory & Rates{% endblock %}
+
+{% block content %}
+<div class="card-palace mb-4">
+    <div class="card-header-palace">
+        <h5><i class="bi bi-door-closed-fill"></i> Hotel Rooms Directory</h5>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('rooms.types') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-gear"></i> Manage Room Types
+            </a>
+            <a href="{{ url_for('rooms.add') }}" class="btn btn-gold btn-sm d-flex align-items-center gap-2">
+                <i class="bi bi-plus-circle"></i> Add New Room
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="card-body-palace border-bottom bg-light py-3">
+        <form method="GET" action="{{ url_for('rooms.index') }}" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control" placeholder="Search by room number..." value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select name="type" class="form-select form-select-sm">
+                    <option value="">All Room Types</option>
+                    {% for rt in room_types %}
+                        <option value="{{ rt.id }}" {% if type_filter == rt.id|string %}selected{% endif %}>{{ rt.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="Available" {% if status_filter == 'Available' %}selected{% endif %}>Available</option>
+                    <option value="Booked" {% if status_filter == 'Booked' %}selected{% endif %}>Booked</option>
+                    <option value="Occupied" {% if status_filter == 'Occupied' %}selected{% endif %}>Occupied</option>
+                    <option value="Maintenance" {% if status_filter == 'Maintenance' %}selected{% endif %}>Maintenance</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-navy w-100">Filter</button>
+                {% if search or status_filter or type_filter %}
+                    <a href="{{ url_for('rooms.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <div class="card-body-palace p-0">
+        {% if rooms %}
+            <div class="table-responsive">
+                <table class="table table-palace mb-0">
+                    <thead>
+                        <tr>
+                            <th>Room No</th>
+                            <th>Type</th>
+                            <th>Floor</th>
+                            <th>Capacity</th>
+                            <th>Nightly Rate</th>
+                            <th>Status</th>
+                            <th>Amenities</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in rooms %}
+                        <tr>
+                            <td><strong class="fs-6">Room {{ r.room_number }}</strong></td>
+                            <td>
+                                <div>{{ r.room_type_name }}</div>
+                            </td>
+                            <td>Floor {{ r.floor }}</td>
+                            <td><i class="bi bi-people me-1 text-muted"></i>{{ r.capacity }} Guests</td>
+                            <td><strong class="text-navy">₹{{ "{:,.2f}".format(r.price_per_night) }}</strong></td>
+                            <td>
+                                {% if r.status == 'Available' %}
+                                    <span class="badge-status badge-available">Available</span>
+                                {% elif r.status == 'Booked' %}
+                                    <span class="badge-status badge-booked">Booked</span>
+                                {% elif r.status == 'Occupied' %}
+                                    <span class="badge-status badge-occupied">Occupied</span>
+                                {% elif r.status == 'Maintenance' %}
+                                    <span class="badge-status badge-maintenance">Maintenance</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small class="text-muted text-truncate d-inline-block" style="max-width: 220px;" title="{{ r.amenities }}">
+                                    {{ r.amenities or 'Standard Hotel Amenities' }}
+                                </small>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('rooms.edit', id=r.id) }}" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Edit Room">
+                                    <i class="bi bi-pencil"></i> Edit
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="bi bi-door-closed empty-state-icon"></i>
+                <h6>No rooms found</h6>
+                <p>No rooms match the selected criteria.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

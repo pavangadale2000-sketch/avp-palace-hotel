@@ -1,0 +1,244 @@
+{% extends 'base.html' %}
+
+{% block title %}Reservation {{ fin.booking.booking_reference }}{% endblock %}
+{% block page_title %}Booking Folio: {{ fin.booking.booking_reference }}{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <!-- Folio Overview -->
+    <div class="col-lg-8">
+        <div class="card-palace mb-4">
+            <div class="card-header-palace">
+                <h5><i class="bi bi-file-earmark-text-fill"></i> Reservation Folio Details</h5>
+                <div class="d-flex gap-2 align-items-center">
+                    {% if fin.booking.booking_status == 'Confirmed' %}
+                        <span class="badge-status badge-booked">Confirmed</span>
+                    {% elif fin.booking.booking_status == 'Checked In' %}
+                        <span class="badge-status badge-occupied">Checked In</span>
+                    {% elif fin.booking.booking_status == 'Checked Out' %}
+                        <span class="badge-status badge-available">Checked Out</span>
+                    {% elif fin.booking.booking_status == 'Cancelled' %}
+                        <span class="badge-status badge-maintenance">Cancelled</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card-body-palace border-bottom">
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <span class="text-muted small d-block">Booking Reference</span>
+                        <strong class="fs-5 text-navy">{{ fin.booking.booking_reference }}</strong>
+                    </div>
+                    <div class="col-sm-6">
+                        <span class="text-muted small d-block">Booking Date</span>
+                        <span>{{ fin.booking.created_at.strftime('%d %b %Y, %I:%M %p') if fin.booking.created_at else '-' }}</span>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <span class="text-muted small d-block">Check-In Date</span>
+                        <strong>{{ fin.booking.check_in_date }}</strong>
+                    </div>
+                    <div class="col-sm-6">
+                        <span class="text-muted small d-block">Check-Out Date</span>
+                        <strong>{{ fin.booking.check_out_date }}</strong> ({{ fin.booking.num_nights }} Nights)
+                    </div>
+
+                    <div class="col-sm-6">
+                        <span class="text-muted small d-block">Guest Name</span>
+                        <a href="{{ url_for('customers.view', id=fin.booking.customer_id) }}" class="fw-bold text-decoration-none">
+                            {{ fin.booking.customer_name }}
+                        </a>
+                        <div class="small text-muted">{{ fin.booking.customer_phone }} &bull; {{ fin.booking.customer_email }}</div>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <span class="text-muted small d-block">Assigned Room</span>
+                        <strong>Room {{ fin.booking.room_number }}</strong>
+                        <span class="badge bg-light text-dark border ms-1">{{ fin.booking.room_type_name }}</span>
+                    </div>
+
+                    {% if fin.booking.special_requests %}
+                    <div class="col-12 p-2 bg-light rounded border">
+                        <span class="text-muted small fw-bold">Special Requests:</span>
+                        <span class="small">{{ fin.booking.special_requests }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Financial Ledger Table -->
+            <div class="card-body-palace">
+                <h6 class="fw-bold mb-3 text-navy"><i class="bi bi-calculator me-1"></i> Billing & Charges Breakdown</h6>
+                <div class="table-responsive">
+                    <table class="table table-bordered mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Item Description</th>
+                                <th class="text-end">Calculation</th>
+                                <th class="text-end">Amount (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Room Charges ({{ fin.booking.room_type_name }} - Room {{ fin.booking.room_number }})</td>
+                                <td class="text-end">{{ fin.booking.num_nights }} nights &times; ₹{{ "{:,.2f}".format(fin.booking.nightly_rate) }}</td>
+                                <td class="text-end">₹{{ "{:,.2f}".format(fin.base_room_charge) }}</td>
+                            </tr>
+                            {% if fin.total_dining > 0 %}
+                            <tr>
+                                <td>Restaurant & Dining Charges (Room Service)</td>
+                                <td class="text-end">Billed to Folio</td>
+                                <td class="text-end text-primary">+ ₹{{ "{:,.2f}".format(fin.total_dining) }}</td>
+                            </tr>
+                            {% endif %}
+                            {% if fin.extra_charges > 0 %}
+                            <tr>
+                                <td>Additional Service Charges / Extra Bed</td>
+                                <td class="text-end">-</td>
+                                <td class="text-end">+ ₹{{ "{:,.2f}".format(fin.extra_charges) }}</td>
+                            </tr>
+                            {% endif %}
+                            {% if fin.discount > 0 %}
+                            <tr>
+                                <td>Promotional Discount Applied</td>
+                                <td class="text-end">Special Concession</td>
+                                <td class="text-end text-success">- ₹{{ "{:,.2f}".format(fin.discount) }}</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="fw-bold bg-light">
+                                <td colspan="2" class="text-end">Total Billed Charges:</td>
+                                <td class="text-end">₹{{ "{:,.2f}".format(fin.total_billed) }}</td>
+                            </tr>
+                            <tr class="text-success fw-bold">
+                                <td colspan="2" class="text-end">Total Payments Received:</td>
+                                <td class="text-end">- ₹{{ "{:,.2f}".format(fin.total_paid) }}</td>
+                            </tr>
+                            <tr class="fs-6 fw-bold {% if fin.outstanding_balance > 0 %}table-danger text-danger{% else %}table-success text-success{% endif %}">
+                                <td colspan="2" class="text-end">Outstanding Folio Balance:</td>
+                                <td class="text-end">₹{{ "{:,.2f}".format(fin.outstanding_balance) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payments Table -->
+        <div class="card-palace">
+            <div class="card-header-palace">
+                <h5><i class="bi bi-credit-card-2-front"></i> Recorded Payments</h5>
+                <a href="{{ url_for('payments.record', booking_id=fin.booking.id) }}" class="btn btn-sm btn-outline-success">
+                    <i class="bi bi-plus-circle"></i> Add Payment
+                </a>
+            </div>
+            <div class="card-body-palace p-0">
+                {% if payments %}
+                    <div class="table-responsive">
+                        <table class="table table-palace mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Receipt Ref</th>
+                                    <th>Amount</th>
+                                    <th>Method</th>
+                                    <th>Transaction Ref</th>
+                                    <th>Timestamp</th>
+                                    <th>Print</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for p in payments %}
+                                <tr>
+                                    <td><strong>{{ p.payment_reference }}</strong></td>
+                                    <td class="text-success fw-bold">₹{{ "{:,.2f}".format(p.amount) }}</td>
+                                    <td>{{ p.payment_method }}</td>
+                                    <td><small class="text-muted">{{ p.transaction_reference or '-' }}</small></td>
+                                    <td><small class="text-muted">{{ p.payment_date }}</small></td>
+                                    <td>
+                                        <a href="{{ url_for('payments.receipt', id=p.id) }}" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Print Receipt">
+                                            <i class="bi bi-printer"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state py-3">
+                        <p class="small text-muted mb-0">No payment transactions recorded for this reservation yet.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions Sidebar Panel -->
+    <div class="col-lg-4">
+        <div class="card-palace mb-4">
+            <div class="card-header-palace">
+                <h5><i class="bi bi-gear-fill"></i> Operations</h5>
+            </div>
+            <div class="card-body-palace d-flex flex-column gap-2">
+                {% if fin.booking.booking_status == 'Confirmed' %}
+                    <form action="{{ url_for('checkin_checkout.perform_checkin', booking_id=fin.booking.id) }}" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-success w-100 py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
+                            <i class="bi bi-box-arrow-in-right fs-5"></i> Check In Guest Now
+                        </button>
+                    </form>
+                {% elif fin.booking.booking_status == 'Checked In' %}
+                    <a href="{{ url_for('checkin_checkout.perform_checkout', booking_id=fin.booking.id) }}" class="btn btn-warning w-100 py-2 fw-bold text-dark d-flex align-items-center justify-content-center gap-2">
+                        <i class="bi bi-box-arrow-right fs-5"></i> Finalize Check-Out & Bill
+                    </a>
+                {% endif %}
+
+                <a href="{{ url_for('payments.record', booking_id=fin.booking.id) }}" class="btn btn-navy w-100 py-2 d-flex align-items-center justify-content-center gap-2">
+                    <i class="bi bi-credit-card fs-5"></i> Record Payment
+                </a>
+
+                <a href="{{ url_for('dining.new_order') }}" class="btn btn-outline-secondary w-100 py-2 d-flex align-items-center justify-content-center gap-2">
+                    <i class="bi bi-cup-hot"></i> Order Room Service
+                </a>
+
+                {% if fin.booking.booking_status in ['Pending', 'Confirmed'] %}
+                    <hr class="my-2">
+                    <form action="{{ url_for('bookings.cancel', id=fin.booking.id) }}" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline-danger w-100" data-confirm="Are you sure you want to cancel this booking reservation?">
+                            <i class="bi bi-x-circle me-1"></i> Cancel Reservation
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Stay Details if In-House -->
+        {% if fin.stay %}
+        <div class="card-palace">
+            <div class="card-header-palace">
+                <h5><i class="bi bi-door-open-fill text-primary"></i> In-House Stay Info</h5>
+            </div>
+            <div class="card-body-palace">
+                <div class="mb-2">
+                    <span class="text-muted small d-block">Actual Check-In Time</span>
+                    <strong>{{ fin.stay.actual_check_in }}</strong>
+                </div>
+                {% if fin.stay.actual_check_out %}
+                <div class="mb-2">
+                    <span class="text-muted small d-block">Actual Check-Out Time</span>
+                    <strong>{{ fin.stay.actual_check_out }}</strong>
+                </div>
+                {% endif %}
+                <div class="mb-2">
+                    <span class="text-muted small d-block">Stay Status</span>
+                    <span class="badge bg-{{ 'primary' if fin.stay.status == 'Active' else 'secondary' }}">{{ fin.stay.status }}</span>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

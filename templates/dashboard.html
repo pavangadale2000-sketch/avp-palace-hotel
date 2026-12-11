@@ -1,0 +1,351 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard Overview{% endblock %}
+{% block page_title %}Executive Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <!-- Stat 1: Available Rooms -->
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card stat-success">
+            <div class="stat-icon">
+                <i class="bi bi-door-open"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-label">Available Rooms</div>
+                <div class="stat-value">{{ stats.available_rooms }} <span class="fs-6 text-muted fw-normal">/ {{ stats.total_rooms }}</span></div>
+                <div class="stat-subtext">Ready for immediate check-in</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stat 2: Occupied Rooms -->
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card stat-navy">
+            <div class="stat-icon">
+                <i class="bi bi-person-check"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-label">Occupied Rooms</div>
+                <div class="stat-value">{{ stats.occupied_rooms }}</div>
+                <div class="stat-subtext">{{ stats.booked_rooms }} booked &bull; {{ stats.maintenance_rooms }} maintenance</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stat 3: Today's Revenue -->
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card stat-gold">
+            <div class="stat-icon">
+                <i class="bi bi-cash-stack"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-label">Today's Collections</div>
+                <div class="stat-value">₹{{ "{:,.0f}".format(stats.today_revenue) }}</div>
+                <div class="stat-subtext">Monthly: ₹{{ "{:,.0f}".format(stats.month_revenue) }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stat 4: Active Bookings -->
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card stat-info">
+            <div class="stat-icon">
+                <i class="bi bi-journal-check"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-label">Active Reservations</div>
+                <div class="stat-value">{{ stats.active_bookings }}</div>
+                <div class="stat-subtext">{{ stats.total_bookings }} total in database</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- QUICK ACTIONS BAR -->
+<div class="card-palace mb-4 p-3 bg-white">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-dark px-3 py-2 text-uppercase fw-bold" style="letter-spacing: 0.5px;">Quick Actions</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('bookings.new') }}" class="btn btn-gold btn-sm d-flex align-items-center gap-2">
+                <i class="bi bi-calendar-plus"></i> New Reservation
+            </a>
+            <a href="{{ url_for('checkin_checkout.index') }}" class="btn btn-navy btn-sm d-flex align-items-center gap-2">
+                <i class="bi bi-arrow-down-left-square"></i> Front Desk Check-In
+            </a>
+            <a href="{{ url_for('dining.new_order') }}" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-2">
+                <i class="bi bi-cup-hot"></i> New Dining Order
+            </a>
+            <a href="{{ url_for('payments.record') }}" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-2">
+                <i class="bi bi-credit-card-2-front"></i> Record Payment
+            </a>
+            <a href="{{ url_for('customers.add') }}" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-2">
+                <i class="bi bi-person-plus"></i> Register Customer
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- CHARTS ROW -->
+<div class="row g-4 mb-4">
+    <!-- Occupancy Doughnut -->
+    <div class="col-lg-5">
+        <div class="card-palace h-100">
+            <div class="card-header-palace">
+                <h5><i class="bi bi-pie-chart-fill"></i> Room Inventory Status</h5>
+                <span class="badge bg-light text-dark border">{{ stats.total_rooms }} Total Rooms</span>
+            </div>
+            <div class="card-body-palace d-flex flex-column align-items-center justify-content-center" style="min-height: 280px;">
+                <div style="position: relative; width: 100%; height: 240px;">
+                    <canvas id="roomOccupancyChart"
+                            data-available="{{ stats.available_rooms }}"
+                            data-booked="{{ stats.booked_rooms }}"
+                            data-occupied="{{ stats.occupied_rooms }}"
+                            data-maintenance="{{ stats.maintenance_rooms }}">
+                    </canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Revenue Bar -->
+    <div class="col-lg-7">
+        <div class="card-palace h-100">
+            <div class="card-header-palace">
+                <h5><i class="bi bi-graph-up"></i> Revenue Performance (Past 6 Months)</h5>
+                <span class="badge bg-light text-dark border">Currency: INR (₹)</span>
+            </div>
+            <div class="card-body-palace" style="min-height: 280px;">
+                <div style="position: relative; width: 100%; height: 240px;">
+                    <canvas id="monthlyRevenueChart"
+                            data-months='{{ chart_months|safe }}'
+                            data-revenue='{{ chart_revenue|safe }}'>
+                    </canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ARRIVALS & DEPARTURES SECTION -->
+<div class="row g-4 mb-4">
+    <!-- Today's Arrivals -->
+    <div class="col-lg-6">
+        <div class="card-palace h-100">
+            <div class="card-header-palace">
+                <h5><i class="bi bi-box-arrow-in-right text-success"></i> Today's Expected Arrivals</h5>
+                <span class="badge bg-success-subtle text-success border border-success-subtle">{{ today_arrivals | length }} Scheduled</span>
+            </div>
+            <div class="card-body-palace p-0">
+                {% if today_arrivals %}
+                    <div class="table-responsive">
+                        <table class="table table-palace mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Ref</th>
+                                    <th>Guest</th>
+                                    <th>Room</th>
+                                    <th>Rate</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for a in today_arrivals %}
+                                <tr>
+                                    <td><strong>{{ a.booking_reference }}</strong></td>
+                                    <td>
+                                        <div>{{ a.customer_name }}</div>
+                                        <small class="text-muted">{{ a.customer_phone }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">Room {{ a.room_number }}</span>
+                                        <small class="d-block text-muted">{{ a.room_type_name }}</small>
+                                    </td>
+                                    <td>₹{{ "{:,.0f}".format(a.final_total) }}</td>
+                                    <td>
+                                        <form action="{{ url_for('checkin_checkout.perform_checkin', booking_id=a.id) }}" method="POST" style="display:inline;">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-sm btn-success py-1 px-2" title="Check-in Guest">
+                                                <i class="bi bi-check2-circle"></i> In
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state py-4">
+                        <i class="bi bi-calendar-x empty-state-icon fs-3"></i>
+                        <h6>No arrivals pending today</h6>
+                        <p class="small text-muted mb-0">All expected guests for today have either checked in or no arrivals are scheduled.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Today's Departures -->
+    <div class="col-lg-6">
+        <div class="card-palace h-100">
+            <div class="card-header-palace">
+                <h5><i class="bi bi-box-arrow-right text-warning"></i> Today's Scheduled Departures</h5>
+                <span class="badge bg-warning-subtle text-dark border border-warning-subtle">{{ today_departures | length }} Expected</span>
+            </div>
+            <div class="card-body-palace p-0">
+                {% if today_departures %}
+                    <div class="table-responsive">
+                        <table class="table table-palace mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Ref</th>
+                                    <th>Guest</th>
+                                    <th>Room</th>
+                                    <th>Balance</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for d in today_departures %}
+                                <tr>
+                                    <td><strong>{{ d.booking_reference }}</strong></td>
+                                    <td>{{ d.customer_name }}</td>
+                                    <td><span class="badge bg-dark">Room {{ d.room_number }}</span></td>
+                                    <td>
+                                        {% if d.outstanding_balance > 0 %}
+                                            <span class="text-danger fw-bold">₹{{ "{:,.2f}".format(d.outstanding_balance) }}</span>
+                                        {% else %}
+                                            <span class="text-success"><i class="bi bi-check-all"></i> Settled</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('checkin_checkout.perform_checkout', booking_id=d.id) }}" class="btn btn-sm btn-warning py-1 px-2 text-dark fw-bold">
+                                            <i class="bi bi-receipt"></i> Out
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state py-4">
+                        <i class="bi bi-luggage empty-state-icon fs-3"></i>
+                        <h6>No departures due today</h6>
+                        <p class="small text-muted mb-0">All current in-house guests are scheduled for upcoming dates.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- RECENT BOOKINGS & PAYMENTS -->
+<div class="row g-4">
+    <!-- Recent Bookings -->
+    <div class="col-lg-8">
+        <div class="card-palace">
+            <div class="card-header-palace">
+                <h5><i class="bi bi-clock-history"></i> Recent Bookings</h5>
+                <a href="{{ url_for('bookings.index') }}" class="btn btn-sm btn-outline-secondary">View All</a>
+            </div>
+            <div class="card-body-palace p-0">
+                {% if recent_bookings %}
+                    <div class="table-responsive">
+                        <table class="table table-palace mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Booking Ref</th>
+                                    <th>Customer</th>
+                                    <th>Room</th>
+                                    <th>Stay Dates</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for b in recent_bookings %}
+                                <tr>
+                                    <td><strong>{{ b.booking_reference }}</strong></td>
+                                    <td>{{ b.customer_name }}</td>
+                                    <td>
+                                        <strong>Room {{ b.room_number }}</strong>
+                                        <div class="small text-muted">{{ b.room_type_name }}</div>
+                                    </td>
+                                    <td>{{ b.check_in_date }} &rarr; {{ b.check_out_date }}</td>
+                                    <td>₹{{ "{:,.2f}".format(b.final_total) }}</td>
+                                    <td>
+                                        {% if b.booking_status == 'Confirmed' %}
+                                            <span class="badge-status badge-booked">Confirmed</span>
+                                        {% elif b.booking_status == 'Checked In' %}
+                                            <span class="badge-status badge-occupied">Checked In</span>
+                                        {% elif b.booking_status == 'Checked Out' %}
+                                            <span class="badge-status badge-available">Checked Out</span>
+                                        {% elif b.booking_status == 'Cancelled' %}
+                                            <span class="badge-status badge-maintenance">Cancelled</span>
+                                        {% else %}
+                                            <span class="badge-status badge-pending">{{ b.booking_status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('bookings.view', id=b.id) }}" class="btn btn-sm btn-outline-primary py-0 px-2">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state py-4">
+                        <h6>No bookings recorded yet</h6>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Payments -->
+    <div class="col-lg-4">
+        <div class="card-palace">
+            <div class="card-header-palace">
+                <h5><i class="bi bi-wallet2 text-success"></i> Recent Payments</h5>
+                <a href="{{ url_for('payments.index') }}" class="btn btn-sm btn-outline-secondary">View All</a>
+            </div>
+            <div class="card-body-palace p-0">
+                {% if recent_payments %}
+                    <div class="list-group list-group-flush">
+                        {% for p in recent_payments %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+                            <div>
+                                <div class="fw-bold">{{ p.payment_reference }}</div>
+                                <div class="small text-muted">{{ p.customer_name }} &bull; {{ p.payment_method }}</div>
+                                <div class="text-muted" style="font-size: 0.72rem;">{{ p.payment_date }}</div>
+                            </div>
+                            <div class="text-end">
+                                <div class="text-success fw-bold">₹{{ "{:,.2f}".format(p.amount) }}</div>
+                                <span class="badge bg-success-subtle text-success small">Success</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state py-4">
+                        <h6>No payment transactions yet</h6>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
+

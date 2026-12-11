@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+
+{% block title %}Payment Records{% endblock %}
+{% block page_title %}Financial Collections & Receipts{% endblock %}
+
+{% block content %}
+<div class="card-palace mb-4">
+    <div class="card-header-palace">
+        <h5><i class="bi bi-wallet2 text-success"></i> Payment Ledger</h5>
+        <a href="{{ url_for('payments.record') }}" class="btn btn-gold btn-sm d-flex align-items-center gap-2">
+            <i class="bi bi-plus-circle"></i> Record Manual Payment
+        </a>
+    </div>
+
+    <!-- Filters -->
+    <div class="card-body-palace border-bottom bg-light py-3">
+        <form method="GET" action="{{ url_for('payments.index') }}" class="row g-2 align-items-center">
+            <div class="col-md-3">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control" placeholder="Search ref or guest..." value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select name="method" class="form-select form-select-sm">
+                    <option value="">All Payment Modes</option>
+                    <option value="Cash" {% if method_filter == 'Cash' %}selected{% endif %}>Cash</option>
+                    <option value="Card" {% if method_filter == 'Card' %}selected{% endif %}>Credit / Debit Card</option>
+                    <option value="UPI" {% if method_filter == 'UPI' %}selected{% endif %}>UPI</option>
+                    <option value="Bank Transfer" {% if method_filter == 'Bank Transfer' %}selected{% endif %}>Bank Transfer</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <input type="date" name="start_date" class="form-control form-control-sm" value="{{ start_date }}" placeholder="Start Date">
+            </div>
+            <div class="col-md-2">
+                <input type="date" name="end_date" class="form-control form-control-sm" value="{{ end_date }}" placeholder="End Date">
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-navy w-100">Filter</button>
+                {% if search or method_filter or start_date or end_date %}
+                    <a href="{{ url_for('payments.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Summary Box -->
+    <div class="p-3 bg-white border-bottom d-flex justify-content-between align-items-center">
+        <div>
+            <span class="text-muted small">Total Transactions Displayed:</span>
+            <strong>{{ payments | length }}</strong>
+        </div>
+        <div>
+            <span class="text-muted small">Total Collections in Period:</span>
+            <strong class="text-success fs-5">₹{{ "{:,.2f}".format(total_collected) }}</strong>
+        </div>
+    </div>
+
+    <div class="card-body-palace p-0">
+        {% if payments %}
+            <div class="table-responsive">
+                <table class="table table-palace mb-0">
+                    <thead>
+                        <tr>
+                            <th>Receipt Ref</th>
+                            <th>Booking Ref</th>
+                            <th>Guest Name</th>
+                            <th>Room</th>
+                            <th>Amount Paid</th>
+                            <th>Method</th>
+                            <th>Txn Reference</th>
+                            <th>Date & Time</th>
+                            <th>Received By</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in payments %}
+                        <tr>
+                            <td><strong class="text-navy">{{ p.payment_reference }}</strong></td>
+                            <td><a href="{{ url_for('bookings.view', id=p.booking_id) }}" class="text-decoration-none">{{ p.booking_reference }}</a></td>
+                            <td>{{ p.customer_name }}</td>
+                            <td>Room {{ p.room_number }}</td>
+                            <td><strong class="text-success fs-6">₹{{ "{:,.2f}".format(p.amount) }}</strong></td>
+                            <td>
+                                <span class="badge bg-light text-dark border">{{ p.payment_method }}</span>
+                            </td>
+                            <td><small class="text-muted">{{ p.transaction_reference or '-' }}</small></td>
+                            <td><small class="text-muted">{{ p.payment_date }}</small></td>
+                            <td><small class="text-muted">{{ p.received_by_name or 'System' }}</small></td>
+                            <td>
+                                <a href="{{ url_for('payments.receipt', id=p.id) }}" class="btn btn-sm btn-outline-secondary py-0 px-2" title="View & Print Official Receipt">
+                                    <i class="bi bi-printer me-1"></i> Receipt
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="bi bi-credit-card empty-state-icon"></i>
+                <h6>No payments match your search</h6>
+                <p>Record a payment or adjust your filter dates.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guest Registration - AVP PALACE</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: #101D36;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px 20px;
+        }
+        .guest-auth-card {
+            background: #FFFFFF;
+            border-radius: 16px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+            max-width: 540px;
+            width: 100%;
+            padding: 36px 30px;
+        }
+        .btn-gold {
+            background-color: #C49A45;
+            color: #FFFFFF;
+            font-weight: 700;
+        }
+        .btn-gold:hover {
+            background-color: #B38938;
+            color: #FFFFFF;
+        }
+    </style>
+</head>
+<body>
+    <div class="guest-auth-card">
+        <div class="text-center mb-4">
+            <div style="width: 48px; height: 48px; background: #C49A45; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: #101D36; font-size: 1.5rem; margin-bottom: 12px;">
+                <i class="bi bi-crown"></i>
+            </div>
+            <h3 class="fw-bold mb-1" style="color: #101D36;">Create Guest Account</h3>
+            <div class="text-muted small">Register to book and manage stays at AVP Palace</div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category if category != 'error' else 'danger' }} small py-2">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('guest_portal.register') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="row g-2">
+                <div class="col-md-12">
+                    <label class="form-label fw-bold small">Full Legal Name <span class="text-danger">*</span></label>
+                    <input type="text" name="full_name" class="form-control" value="{{ form.get('full_name', '') }}" placeholder="e.g. Ananya Sen" required>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small">Email Address <span class="text-danger">*</span></label>
+                    <input type="email" name="email" class="form-control" value="{{ form.get('email', '') }}" placeholder="ananya@example.com" required>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small">Mobile Phone <span class="text-danger">*</span></label>
+                    <input type="text" name="phone" class="form-control" value="{{ form.get('phone', '') }}" placeholder="+91 98765 12345" required>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small">Password <span class="text-danger">*</span></label>
+                    <input type="password" name="password" class="form-control" minlength="6" placeholder="Min 6 characters" required>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small">Confirm Password <span class="text-danger">*</span></label>
+                    <input type="password" name="confirm_password" class="form-control" minlength="6" placeholder="Re-enter password" required>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small">Identity Document Type</label>
+                    <select name="id_type" class="form-select">
+                        <option value="Aadhaar Card" selected>Aadhaar Card</option>
+                        <option value="Passport">Passport</option>
+                        <option value="Driving License">Driving License</option>
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small">ID Reference Number</label>
+                    <input type="text" name="id_number" class="form-control" value="{{ form.get('id_number', '') }}" placeholder="e.g. 1234 5678 9012">
+                </div>
+
+                <div class="col-md-12">
+                    <label class="form-label fw-bold small">City / Residential Address</label>
+                    <input type="text" name="address" class="form-control" value="{{ form.get('address', '') }}" placeholder="City, State">
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-gold w-100 py-2 mt-4">
+                Complete Registration & Sign In
+            </button>
+        </form>
+
+        <div class="text-center mt-3 small text-muted">
+            Already have an account? <a href="{{ url_for('guest_portal.login') }}" class="text-decoration-none fw-bold" style="color: #C49A45;">Sign In</a>
+        </div>
+        <div class="text-center mt-2">
+            <a href="{{ url_for('guest_portal.home') }}" class="small text-muted text-decoration-none">&larr; Return to Hotel Homepage</a>
+        </div>
+    </div>
+</body>
+</html>
+

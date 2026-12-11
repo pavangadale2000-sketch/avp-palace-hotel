@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+
+{% block title %}KOT & Dining Management{% endblock %}
+{% block page_title %}Restaurant & Kitchen Order Tickets (KOT){% endblock %}
+
+{% block content %}
+<!-- Metrics -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card stat-navy">
+            <div class="stat-icon"><i class="bi bi-receipt"></i></div>
+            <div class="stat-content">
+                <div class="stat-label">Total Orders</div>
+                <div class="stat-value">{{ stats.total_orders or 0 }}</div>
+                <div class="stat-subtext">Lifetime dining tickets</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card stat-warning">
+            <div class="stat-icon"><i class="bi bi-clock-history"></i></div>
+            <div class="stat-content">
+                <div class="stat-label">In Kitchen Prep</div>
+                <div class="stat-value">{{ (stats.new_orders or 0) + (stats.preparing_orders or 0) }}</div>
+                <div class="stat-subtext">{{ stats.new_orders or 0 }} new &bull; {{ stats.preparing_orders or 0 }}
+                    cooking</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card stat-info">
+            <div class="stat-icon"><i class="bi bi-bell"></i></div>
+            <div class="stat-content">
+                <div class="stat-label">Ready for Pickup</div>
+                <div class="stat-value">{{ stats.ready_orders or 0 }}</div>
+                <div class="stat-subtext">Awaiting server dispatch</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card stat-success">
+            <div class="stat-icon"><i class="bi bi-check2-circle"></i></div>
+            <div class="stat-content">
+                <div class="stat-label">Served Orders</div>
+                <div class="stat-value">{{ stats.served_orders or 0 }}</div>
+                <div class="stat-subtext">Completed guest orders</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card-palace mb-4">
+    <div class="card-header-palace">
+        <h5><i class="bi bi-cup-hot-fill"></i> Kitchen Status Board & Orders</h5>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('dining.menu') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-list-ul"></i> View Menu
+            </a>
+            <a href="{{ url_for('dining.new_order') }}" class="btn btn-gold btn-sm d-flex align-items-center gap-2">
+                <i class="bi bi-plus-circle"></i> Create Dining Order / KOT
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="card-body-palace border-bottom bg-light py-2">
+        <form method="GET" action="{{ url_for('dining.index') }}" class="d-flex gap-2 align-items-center">
+            <span class="small fw-bold text-muted">Filter by Status:</span>
+            <select name="status" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                <option value="">All Orders</option>
+                <option value="New" {% if status_filter=='New' %}selected{% endif %}>New</option>
+                <option value="Preparing" {% if status_filter=='Preparing' %}selected{% endif %}>Preparing</option>
+                <option value="Ready" {% if status_filter=='Ready' %}selected{% endif %}>Ready</option>
+                <option value="Served" {% if status_filter=='Served' %}selected{% endif %}>Served</option>
+                <option value="Cancelled" {% if status_filter=='Cancelled' %}selected{% endif %}>Cancelled</option>
+            </select>
+            {% if status_filter %}
+            <a href="{{ url_for('dining.index') }}" class="btn btn-sm btn-outline-secondary">Clear</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <div class="card-body-palace p-0">
+        {% if orders %}
+        <div class="table-responsive">
+            <table class="table table-palace mb-0">
+                <thead>
+                    <tr>
+                        <th>KOT Ref</th>
+                        <th>Target / Location</th>
+                        <th>Order Type</th>
+                        <th>Items Summary</th>
+                        <th>Total Bill</th>
+                        <th>Folio Transfer</th>
+                        <th>Kitchen Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for o in orders %}
+                    <tr>
+                        <td>
+                            <strong class="text-navy">{{ o.kot_reference }}</strong>
+                            <small class="d-block text-muted">{{ o.created_at.strftime('%I:%M %p, %d %b') if
+                                o.created_at else '-' }}</small>
+                        </td>
+                        <td>
+                            {% if o.room_number %}
+                            <span class="badge bg-dark">Room {{ o.room_number }}</span>
+                            {% if o.customer_name %}<small class="d-block text-muted">{{ o.customer_name }}</small>{%
+                            endif %}
+                            {% else %}
+                            <span class="badge bg-secondary">Restaurant Dining</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ o.order_type }}</td>
+                        <td>
+                            <ul class="list-unstyled mb-0 small">
+                                {% for item in o.order_items %}
+                                <li>&bull; {{ item.quantity }}x {{ item.item_name_snapshot }}</li>
+                                {% endfor %}
+                            </ul>
+                        </td>
+                        <td><strong class="text-dark">₹{{ "{:,.2f}".format(o.total_amount) }}</strong></td>
+                        <td>
+                            {% if o.is_billed_to_room %}
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Billed to
+                                Room</span>
+                            {% else %}
+                            <span class="badge bg-light text-muted border">Direct Settlement</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if o.order_status == 'New' %}
+                            <span class="badge bg-danger">New</span>
+                            {% elif o.order_status == 'Preparing' %}
+                            <span class="badge bg-warning text-dark">Preparing</span>
+                            {% elif o.order_status == 'Ready' %}
+                            <span class="badge bg-info text-dark">Ready</span>
+                            {% elif o.order_status == 'Served' %}
+                            <span class="badge bg-success">Served</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Cancelled</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <form action="{{ url_for('dining.update_status', id=o.id) }}" method="POST"
+                                    class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <select name="status" class="form-select form-select-sm py-0 px-1"
+                                        onchange="this.form.submit()">
+                                        <option value="New" {% if o.order_status=='New' %}selected{% endif %}>New
+                                        </option>
+                                        <option value="Preparing" {% if o.order_status=='Preparing' %}selected{% endif
+                                            %}>Preparing</option>
+                                        <option value="Ready" {% if o.order_status=='Ready' %}selected{% endif %}>Ready
+                                        </option>
+                                        <option value="Served" {% if o.order_status=='Served' %}selected{% endif %}>
+                                            Served</option>
+                                        <option value="Cancelled" {% if o.order_status=='Cancelled' %}selected{% endif
+                                            %}>Cancel</option>
+                                    </select>
+                                </form>
+                                <a href="{{ url_for('dining.kot_view', id=o.id) }}"
+                                    class="btn btn-sm btn-outline-secondary py-0 px-2" title="View & Print KOT Slip">
+                                    <i class="bi bi-printer"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-cup-hot empty-state-icon"></i>
+            <h6>No dining orders recorded</h6>
+            <p>Click "Create Dining Order" to enter an order for an in-house room or restaurant guest.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

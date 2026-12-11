@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>AVP PALACE - Luxury Hotel & Suites</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --navy-primary: #101D36;
+            --gold-primary: #C49A45;
+            --gold-hover: #B38938;
+            --bg-light: #F4F6FA;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-light);
+            color: #263247;
+        }
+        .guest-nav {
+            background-color: #101D36;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        }
+        .guest-hero {
+            background: linear-gradient(rgba(16, 29, 54, 0.70), rgba(16, 29, 54, 0.85)), url('/static/images/avp-palace.png');
+            background-size: cover;
+            background-position: center;
+            color: #FFFFFF;
+            padding: 100px 0 80px;
+            text-align: center;
+        }
+        .btn-gold {
+            background-color: var(--gold-primary);
+            color: #FFFFFF;
+            border: none;
+            font-weight: 600;
+        }
+        .btn-gold:hover {
+            background-color: var(--gold-hover);
+            color: #FFFFFF;
+        }
+        .room-card {
+            background: #FFFFFF;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #E2E8F0;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .room-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 25px rgba(0, 0, 0, 0.1);
+        }
+        .room-image {
+            height: 220px;
+            background-size: cover;
+            background-position: center;
+            background-color: #1E293B;
+            position: relative;
+        }
+        .room-price-badge {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            background: rgba(16, 29, 54, 0.9);
+            color: #FFFFFF;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 700;
+            border: 1px solid var(--gold-primary);
+        }
+        .concierge-fab {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 1045;
+            background: linear-gradient(135deg, #101D36, #1E3258);
+            color: #FFFFFF;
+            border: 2px solid var(--gold-primary);
+            border-radius: 50px;
+            padding: 12px 20px;
+            font-weight: 600;
+            box-shadow: 0 10px 25px rgba(16, 29, 54, 0.35);
+        }
+        .concierge-fab:hover {
+            background: var(--gold-primary);
+            color: #101D36;
+        }
+        .concierge-messages {
+            height: 360px;
+            overflow-y: auto;
+            background-color: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            padding: 14px;
+        }
+        .concierge-bubble {
+            max-width: 85%;
+            padding: 10px 14px;
+            border-radius: 14px;
+            font-size: 0.9rem;
+            line-height: 1.45;
+            white-space: pre-wrap;
+        }
+        .concierge-bubble-user {
+            background-color: #101D36;
+            color: #FFFFFF;
+            border-bottom-right-radius: 4px;
+        }
+        .concierge-bubble-bot {
+            background-color: #FFFFFF;
+            color: #263247;
+            border: 1px solid #E2E8F0;
+            border-bottom-left-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- GUEST NAVBAR -->
+    <nav class="navbar navbar-expand-lg navbar-dark guest-nav sticky-top py-3">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('guest_portal.home') }}">
+                <div style="width: 38px; height: 38px; background: #C49A45; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #101D36; font-size: 1.3rem;">
+                    <i class="bi bi-crown"></i>
+                </div>
+                <div>
+                    <span class="fw-bold tracking-wider fs-5">{{ config.HOTEL_NAME }}</span>
+                    <small class="d-block text-warning small" style="font-size: 0.65rem; letter-spacing: 2px;">{{ config.HOTEL_SUBTITLE }}</small>
+                </div>
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#guestNavContent">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="guestNavContent">
+                <ul class="navbar-nav ms-auto align-items-center gap-3">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="{{ url_for('guest_portal.home') }}">Available Rooms</a>
+                    </li>
+                    {% if session.get('guest_customer_id') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('guest_portal.my_bookings') }}"><i class="bi bi-journal-check me-1"></i> My Bookings</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('guest_portal.profile') }}"><i class="bi bi-person me-1"></i> Profile</a>
+                        </li>
+                        <li class="nav-item">
+                            <span class="badge bg-light text-dark px-3 py-2">
+                                <i class="bi bi-person-circle text-primary me-1"></i> {{ session.get('guest_name') }}
+                            </span>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-outline-light btn-sm" href="{{ url_for('guest_portal.logout') }}">Sign Out</a>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('guest_portal.login') }}">Guest Sign In</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-gold btn-sm px-3" href="{{ url_for('guest_portal.register') }}">Register Account</a>
+                        </li>
+                    {% endif %}
+                    <li class="nav-item border-start ps-3 ms-2">
+                        <a class="nav-link small text-warning" href="{{ url_for('auth.login') }}" target="_blank">
+                            <i class="bi bi-lock me-1"></i> Staff Portal
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- HERO SECTION -->
+    <section class="guest-hero">
+        <div class="container">
+            <h1 class="display-5 fw-bold mb-3" style="letter-spacing: 1px;">Experience Luxury and Elegance at AVP Palace</h1>
+            <p class="lead text-light max-w-2xl mx-auto mb-4" style="max-width: 650px;">
+                Immerse yourself in world-class Indian hospitality, exquisite dining, and sophisticated heritage accommodations.
+            </p>
+            <button type="button" class="btn btn-gold px-4 py-2 rounded-pill shadow" data-bs-toggle="offcanvas" data-bs-target="#conciergeDrawer">
+                <i class="bi bi-stars me-2"></i> Ask AVP Palace AI Concierge
+            </button>
+        </div>
+    </section>
+
+    <!-- SEARCH DATES WIDGET -->
+    <div class="container" style="margin-top: -36px;">
+        <div class="card shadow-lg border-0 p-4 rounded-4 bg-white">
+            <form method="GET" action="{{ url_for('guest_portal.home') }}" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-bold text-muted small text-uppercase">Check-In Date</label>
+                    <input type="date" name="check_in" class="form-control" value="{{ check_in }}" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold text-muted small text-uppercase">Check-Out Date</label>
+                    <input type="date" name="check_out" class="form-control" value="{{ check_out }}" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-bold text-muted small text-uppercase">Guests</label>
+                    <select name="guests_count" class="form-select">
+                        <option value="1" {% if guests_count == 1 %}selected{% endif %}>1 Guest</option>
+                        <option value="2" {% if guests_count == 2 %}selected{% endif %}>2 Guests</option>
+                        <option value="3" {% if guests_count == 3 %}selected{% endif %}>3 Guests</option>
+                        <option value="4" {% if guests_count == 4 %}selected{% endif %}>4+ Guests</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-bold text-muted small text-uppercase">Category</label>
+                    <select name="room_type_id" class="form-select">
+                        <option value="">All Categories</option>
+                        {% for rt in room_types %}
+                            <option value="{{ rt.id }}" {% if selected_type == rt.id|string %}selected{% endif %}>{{ rt.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-gold w-100 py-2 fw-bold">
+                        <i class="bi bi-search me-1"></i> Find Rooms
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ROOM INVENTORY RESULTS -->
+    <div class="container py-5">
+        <!-- FLASH MESSAGES -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold text-navy mb-1">Available Accommodations</h3>
+                <p class="text-muted small mb-0">Showing rooms matching your requested stay dates.</p>
+            </div>
+            <span class="badge bg-light text-dark border px-3 py-2 fs-6">{{ rooms | length }} Options Found</span>
+        </div>
+
+        <div class="row g-4">
+            {% if rooms %}
+                {% for r in rooms %}
+                <div class="col-lg-4 col-md-6">
+                    <div class="room-card h-100 d-flex flex-column">
+                        <div class="room-image" style="background-image: url('/static/images/rooms/{% if r.room_number == '101' %}standard-room1.png{% elif r.room_number == '102' %}standard-room2.png{% elif r.room_number == '103' %}deluxe-room1.png{% elif r.room_number in ['104', '201'] %}deluxe-room2.png{% elif r.room_number == '203' %}super-deluxe-room1.png{% elif r.room_number == '202' %}super-deluxe-room2.png{% elif r.room_number == '204' %}family-room1.png{% elif r.room_number == '304' %}family-room2.png{% elif r.room_number == '301' %}suite-room1.png{% elif r.room_number == '302' %}suite-room2.png{% elif r.room_type_name == 'Standard' %}standard-room1.png{% elif r.room_type_name == 'Deluxe' %}deluxe-room1.png{% elif r.room_type_name == 'Super Deluxe' %}super-deluxe-room1.png{% elif r.room_type_name == 'Family Room' %}family-room1.png{% else %}suite-room1.png{% endif %}');">
+                            <div class="room-price-badge">
+                                ₹{{ "{:,.0f}".format(r.price_per_night) }} <small class="fw-normal">/ night</small>
+                            </div>
+                        </div>
+                        <div class="p-4 d-flex flex-column flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h4 class="h5 fw-bold text-navy mb-0">Room {{ r.room_number }}</h4>
+                                <span class="badge bg-primary-subtle text-primary">{{ r.room_type_name }}</span>
+                            </div>
+                            <div class="text-muted small mb-3">
+                                <i class="bi bi-geo-alt me-1"></i> Floor {{ r.floor }} &bull; Max {{ r.capacity }} Guests
+                            </div>
+                            <p class="small text-muted flex-grow-1 mb-3">
+                                {{ r.description or r.type_desc or 'Premium guestroom featuring luxury bedding, climate control, and en-suite bath.' }}
+                            </p>
+                            <div class="small text-muted mb-3 border-top pt-2">
+                                <i class="bi bi-stars text-warning me-1"></i> <strong>Amenities:</strong> {{ r.amenities or 'Free Wi-Fi, AC, Smart TV' }}
+                            </div>
+                            <div class="mt-auto">
+                                {% if session.get('guest_customer_id') %}
+                                    <a href="{{ url_for('guest_portal.book_room', room_id=r.id, check_in=check_in, check_out=check_out, guests_count=guests_count) }}" class="btn btn-gold w-100 py-2 fw-bold">
+                                        <i class="bi bi-calendar-check me-1"></i> Reserve This Room
+                                    </a>
+                                {% else %}
+                                    <a href="{{ url_for('guest_portal.login') }}?next={{ url_for('guest_portal.book_room', room_id=r.id, check_in=check_in, check_out=check_out, guests_count=guests_count) }}" class="btn btn-navy w-100 py-2">
+                                        Sign In to Book (₹{{ "{:,.0f}".format(r.price_per_night) }})
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="col-12">
+                    <div class="text-center py-5 bg-white rounded-4 border">
+                        <i class="bi bi-door-closed display-3 text-muted mb-3"></i>
+                        <h4>No rooms available for these dates</h4>
+                        <p class="text-muted">Please adjust your check-in or departure dates above to explore other dates.</p>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- GUEST FOOTER -->
+    <footer class="bg-dark text-white py-4 mt-5">
+        <div class="container text-center">
+            <h5 class="fw-bold tracking-wider mb-2 text-warning">{{ config.HOTEL_NAME }}</h5>
+            <p class="text-muted small mb-2">{{ config.HOTEL_ADDRESS }} &bull; Phone: {{ config.HOTEL_PHONE }}</p>
+            <small class="text-secondary">&copy; 2026 AVP Palace. Final Year BCA Academic Project Demonstration.</small>
+        </div>
+    </footer>
+
+    <!-- FLOATING AI CONCIERGE BUTTON -->
+    <button type="button" class="btn concierge-fab d-flex align-items-center gap-2" data-bs-toggle="offcanvas" data-bs-target="#conciergeDrawer" aria-label="Open AI Concierge">
+        <i class="bi bi-stars text-warning"></i>
+        <span>AI Concierge</span>
+    </button>
+
+    <!-- AI CONCIERGE OFFCANVAS DRAWER -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="conciergeDrawer" aria-labelledby="conciergeDrawerLabel" style="width: 430px; max-width: 100vw;">
+        <div class="offcanvas-header text-white" style="background-color: #101D36; border-bottom: 2px solid #C49A45;">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-stars text-warning fs-4"></i>
+                <div>
+                    <h5 class="offcanvas-title mb-0 fw-bold" id="conciergeDrawerLabel">AVP Palace AI Concierge</h5>
+                    <small class="text-warning" style="font-size: 0.72rem;">Powered by Gemini &bull; Live Room &amp; Dining Lookup</small>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" id="conciergeResetBtn" class="btn btn-outline-light btn-sm" title="Start new conversation">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+        </div>
+        <div class="offcanvas-body d-flex flex-column gap-3">
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill concierge-quick-prompt" data-prompt="Which room categories do you offer and what are the rates?">
+                    Room categories &amp; rates
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill concierge-quick-prompt" data-prompt="{% if check_in and check_out %}Find available rooms for 2 guests checking in {{ check_in }} and checking out {{ check_out }}.{% else %}Find available rooms for 2 guests starting tomorrow for 2 nights.{% endif %}">
+                    Check rooms for my dates
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill concierge-quick-prompt" data-prompt="What dishes are available on the dining menu?">
+                    Explore dining menu
+                </button>
+            </div>
+
+            <div id="conciergeMessages" class="concierge-messages flex-grow-1">
+                <div class="d-flex flex-column align-items-start mb-3">
+                    <div class="concierge-bubble concierge-bubble-bot">Welcome to AVP Palace! I can check live room availability for your dates, recommend rooms for your party size, and share our dining menu. How may I assist you?</div>
+                </div>
+            </div>
+
+            <form id="conciergeForm"
+                  data-chat-url="{{ url_for('concierge.chat') }}"
+                  data-reset-url="{{ url_for('concierge.reset') }}"
+                  class="d-flex gap-2">
+                <input type="text" id="conciergeInput" class="form-control" placeholder="Ask about rooms, dates, or dining..." maxlength="1000" required>
+                <button type="submit" id="conciergeSendBtn" class="btn btn-gold px-3" aria-label="Send message">
+                    <i class="bi bi-send-fill"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/concierge.js') }}"></script>
+</body>
+</html>
+

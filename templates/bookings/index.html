@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}Booking Management{% endblock %}
+{% block page_title %}Reservation & Booking Records{% endblock %}
+
+{% block content %}
+<div class="card-palace mb-4">
+    <div class="card-header-palace">
+        <h5><i class="bi bi-calendar-check-fill"></i> Guest Reservations</h5>
+        <a href="{{ url_for('bookings.new') }}" class="btn btn-gold btn-sm d-flex align-items-center gap-2">
+            <i class="bi bi-calendar-plus"></i> New Reservation
+        </a>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="card-body-palace border-bottom bg-light py-3">
+        <form method="GET" action="{{ url_for('bookings.index') }}" class="row g-2 align-items-center">
+            <div class="col-md-6">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control" placeholder="Search by booking reference, guest name, or room..." value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-md-4">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Booking Statuses</option>
+                    <option value="Confirmed" {% if status_filter == 'Confirmed' %}selected{% endif %}>Confirmed</option>
+                    <option value="Checked In" {% if status_filter == 'Checked In' %}selected{% endif %}>Checked In</option>
+                    <option value="Checked Out" {% if status_filter == 'Checked Out' %}selected{% endif %}>Checked Out</option>
+                    <option value="Cancelled" {% if status_filter == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-navy w-100">Filter</button>
+                {% if search or status_filter %}
+                    <a href="{{ url_for('bookings.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <div class="card-body-palace p-0">
+        {% if bookings %}
+            <div class="table-responsive">
+                <table class="table table-palace mb-0">
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Guest Name</th>
+                            <th>Room</th>
+                            <th>Arrival Date</th>
+                            <th>Departure Date</th>
+                            <th>Duration</th>
+                            <th>Total Bill</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in bookings %}
+                        <tr>
+                            <td><strong class="text-navy">{{ b.booking_reference }}</strong></td>
+                            <td>
+                                <div>{{ b.customer_name }}</div>
+                                <small class="text-muted">{{ b.customer_phone }}</small>
+                            </td>
+                            <td>
+                                <strong>Room {{ b.room_number }}</strong>
+                                <small class="d-block text-muted">{{ b.room_type_name }}</small>
+                            </td>
+                            <td>{{ b.check_in_date }}</td>
+                            <td>{{ b.check_out_date }}</td>
+                            <td>{{ b.num_nights }} {% if b.num_nights == 1 %}Night{% else %}Nights{% endif %}</td>
+                            <td><strong class="text-dark">₹{{ "{:,.2f}".format(b.final_total) }}</strong></td>
+                            <td>
+                                {% if b.booking_status == 'Confirmed' %}
+                                    <span class="badge-status badge-booked">Confirmed</span>
+                                {% elif b.booking_status == 'Checked In' %}
+                                    <span class="badge-status badge-occupied">Checked In</span>
+                                {% elif b.booking_status == 'Checked Out' %}
+                                    <span class="badge-status badge-available">Checked Out</span>
+                                {% elif b.booking_status == 'Cancelled' %}
+                                    <span class="badge-status badge-maintenance">Cancelled</span>
+                                {% else %}
+                                    <span class="badge-status badge-pending">{{ b.booking_status }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('bookings.view', id=b.id) }}" class="btn btn-sm btn-outline-primary py-0 px-2" title="View Details">
+                                    <i class="bi bi-eye"></i> Details
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="bi bi-calendar-x empty-state-icon"></i>
+                <h6>No bookings found</h6>
+                <p>Create a new booking reservation to get started.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

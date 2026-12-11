@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Staff Account{% endblock %}
+{% block page_title %}Register New Staff User{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card-palace">
+            <div class="card-header-palace">
+                <h5><i class="bi bi-person-plus-fill"></i> New Staff Credentials</h5>
+                <a href="{{ url_for('users.index') }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Staff List
+                </a>
+            </div>
+
+            <div class="card-body-palace">
+                <form method="POST" action="{{ url_for('users.add') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Full Name <span class="text-danger">*</span></label>
+                            <input type="text" name="full_name" class="form-control" value="{{ form.get('full_name', '') }}" placeholder="e.g. Rajesh Kumar" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Username <span class="text-danger">*</span></label>
+                            <input type="text" name="username" class="form-control" value="{{ form.get('username', '') }}" placeholder="e.g. rajeshk" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Email Address <span class="text-danger">*</span></label>
+                            <input type="email" name="email" class="form-control" value="{{ form.get('email', '') }}" placeholder="e.g. rajesh@avppalace.com" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Contact Number</label>
+                            <input type="text" name="contact_number" class="form-control" value="{{ form.get('contact_number', '') }}" placeholder="e.g. +91 98765 43210">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">System Role <span class="text-danger">*</span></label>
+                            <select name="role" class="form-select" required>
+                                <option value="Staff" selected>Staff (Operational Front Desk)</option>
+                                <option value="Manager">Manager (Operations & Reports)</option>
+                                <option value="Admin">Administrator (Full Access)</option>
+                            </select>
+                            <div class="form-text small">Admins can manage staff credentials and configuration.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Initial Password <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input type="password" id="userPassword" name="password" class="form-control" minlength="6" placeholder="At least 6 characters" required>
+                                <button class="btn btn-outline-secondary btn-password-toggle" type="button" data-target="userPassword">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-top d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('users.index') }}" class="btn btn-light border">Cancel</a>
+                        <button type="submit" class="btn btn-gold px-4">
+                            <i class="bi bi-check-circle me-1"></i> Create Staff Account
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

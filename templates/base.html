@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Dashboard{% endblock %} - AVP PALACE HOTEL MANAGEMENT SYSTEM</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- SIDEBAR NAVIGATION -->
+        <aside class="app-sidebar" id="appSidebar">
+            <a href="{{ url_for('dashboard.index') }}" class="sidebar-brand">
+                <div class="brand-crest">
+                    <i class="bi bi-crown"></i>
+                </div>
+                <div class="sidebar-brand-text">
+                    <h1>AVP Palace</h1>
+                    <span>Hotel Management System</span>
+                </div>
+            </a>
+
+            <ul class="sidebar-menu">
+                <li class="sidebar-header">Core Operations</li>
+                <li>
+                    <a href="{{ url_for('dashboard.index') }}" class="{% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+                        <i class="bi bi-grid-1x2"></i> <span>Dashboard</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('bookings.index') }}" class="{% if request.endpoint and 'bookings' in request.endpoint %}active{% endif %}">
+                        <i class="bi bi-calendar2-check"></i> <span>Bookings</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('checkin_checkout.index') }}" class="{% if request.endpoint and 'checkin_checkout' in request.endpoint %}active{% endif %}">
+                        <i class="bi bi-arrow-left-right"></i> <span>Check-In / Out</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('rooms.index') }}" class="{% if request.endpoint and 'rooms' in request.endpoint %}active{% endif %}">
+                        <i class="bi bi-door-closed"></i> <span>Room Inventory</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('customers.index') }}" class="{% if request.endpoint and 'customers' in request.endpoint %}active{% endif %}">
+                        <i class="bi bi-people"></i> <span>Customers</span>
+                    </a>
+                </li>
+
+                <li class="sidebar-header">Hospitality Services</li>
+                <li>
+                    <a href="{{ url_for('dining.index') }}" class="{% if request.endpoint and 'dining' in request.endpoint %}active{% endif %}">
+                        <i class="bi bi-cup-hot"></i> <span>KOT & Dining</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('housekeeping.index') }}" class="{% if request.endpoint and 'housekeeping' in request.endpoint %}active{% endif %}">
+                        <i class="bi bi-brush"></i> <span>Housekeeping</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('payments.index') }}" class="{% if request.endpoint and 'payments' in request.endpoint %}active{% endif %}">
+                        <i class="bi bi-credit-card"></i> <span>Payments</span>
+                    </a>
+                </li>
+
+                {% if session.get('user_role') in ['Admin', 'Manager'] %}
+                <li class="sidebar-header">Administration</li>
+                <li>
+                    <a href="{{ url_for('reports.index') }}" class="{% if request.endpoint and 'reports' in request.endpoint %}active{% endif %}">
+                        <i class="bi bi-bar-chart-line"></i> <span>Reports & Analytics</span>
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if session.get('user_role') == 'Admin' %}
+                <li>
+                    <a href="{{ url_for('users.index') }}" class="{% if request.endpoint and 'users' in request.endpoint %}active{% endif %}">
+                        <i class="bi bi-person-badge"></i> <span>Staff Management</span>
+                    </a>
+                </li>
+                {% endif %}
+
+                <li class="sidebar-header">Portals & Exit</li>
+                <li>
+                    <a href="{{ url_for('guest_portal.home') }}" target="_blank">
+                        <i class="bi bi-box-arrow-up-right"></i> <span>Guest Portal</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('auth.logout') }}">
+                        <i class="bi bi-box-arrow-right"></i> <span>Logout</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="sidebar-footer">
+                <div class="user-badge-mini">
+                    <div class="user-avatar-circle">
+                        {{ session.get('user_name', 'U')[0] | upper }}
+                    </div>
+                    <div class="user-info-text">
+                        <div class="user-name">{{ session.get('user_name', 'Staff Member') }}</div>
+                        <div class="user-role">{{ session.get('user_role', 'Staff') }}</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN VIEW AREA -->
+        <div class="app-main">
+            <!-- TOPBAR -->
+            <header class="app-topbar">
+                <div class="topbar-left">
+                    <button class="sidebar-toggle-btn" id="sidebarToggleBtn" aria-label="Toggle Sidebar">
+                        <i class="bi bi-list"></i>
+                    </button>
+                    <h2 class="page-headline">{% block page_title %}Dashboard{% endblock %}</h2>
+                </div>
+
+                <div class="topbar-right">
+                    <div class="topbar-date">
+                        <i class="bi bi-calendar-event"></i>
+                        <span id="currentDateDisplay">{% block current_date %}{% endblock %}</span>
+                    </div>
+
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle d-flex align-items-center gap-2 rounded-pill px-3 py-1" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-person-circle text-primary"></i>
+                            <span>{{ session.get('user_name', 'Account') }}</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                            <li class="dropdown-header text-muted small">Signed in as <strong>{{ session.get('username') }}</strong> ({{ session.get('user_role') }})</li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{ url_for('auth.change_password') }}"><i class="bi bi-key me-2"></i>Change Password</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('guest_portal.home') }}" target="_blank"><i class="bi bi-globe me-2"></i>View Guest Portal</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+
+            <!-- WORKSPACE BODY -->
+            <main class="app-body">
+                <!-- FLASH NOTIFICATIONS -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show shadow-sm d-flex align-items-center gap-2 mb-4" role="alert">
+                                {% if category == 'success' %}
+                                    <i class="bi bi-check-circle-fill fs-5"></i>
+                                {% elif category == 'danger' or category == 'error' %}
+                                    <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                                {% elif category == 'warning' %}
+                                    <i class="bi bi-exclamation-circle-fill fs-5"></i>
+                                {% else %}
+                                    <i class="bi bi-info-circle-fill fs-5"></i>
+                                {% endif %}
+                                <div class="flex-grow-1">{{ message }}</div>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </main>
+
+            <!-- FOOTER -->
+            <footer class="app-footer">
+                <div>
+                    <strong>AVP PALACE</strong> &bull; Hotel Management System &bull; Final Year BCA Project
+                </div>
+                <div class="text-muted">
+                    Server Currency: <strong>₹ (INR)</strong> | MySQL 8.0 Connected
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Chart.js 4.4 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Custom Scripts -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/validation.js') }}"></script>
+    <script>
+        // Update live IST date
+        const dateOptions = { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' };
+        const dateEl = document.getElementById('currentDateDisplay');
+        if (dateEl) {
+            dateEl.textContent = new Date().toLocaleDateString('en-IN', dateOptions);
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
+

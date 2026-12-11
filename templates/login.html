@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In - AVP PALACE HOTEL MANAGEMENT SYSTEM</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Login Specific CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+</head>
+<body class="login-page-body">
+
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-brand-header">
+                <div class="login-brand-crest">
+                    <i class="bi bi-crown"></i>
+                </div>
+                <h1 class="login-brand-title">AVP Palace</h1>
+                <span class="login-brand-subtitle">Hotel Management System</span>
+                
+                <h2 class="login-welcome-title">Welcome Back</h2>
+                <p class="login-welcome-desc">Sign in to access the AVP Palace Hotel Management System.</p>
+            </div>
+
+            <!-- FLASH NOTIFICATIONS -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show small d-flex align-items-center gap-2 mb-3" role="alert">
+                            <i class="bi bi-exclamation-circle-fill"></i>
+                            <div>{{ message }}</div>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form action="{{ url_for('auth.login', next=request.args.get('next')) }}" method="POST" class="login-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="mb-3">
+                    <label for="username" class="form-label">Username or Email Address</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-person"></i></span>
+                        <input type="text" class="form-control border-start-0" id="username" name="username" value="{{ username or '' }}" placeholder="Enter username or email" required autofocus>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <label for="password" class="form-label mb-0">Password</label>
+                        <a href="javascript:void(0)" class="text-decoration-none small text-muted" onclick="alert('Password reset requires System Administrator intervention. Please contact your IT administrator.')">Forgot Password?</a>
+                    </div>
+                    <div class="input-group mt-1">
+                        <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-lock"></i></span>
+                        <input type="password" class="form-control border-start-0 border-end-0" id="password" name="password" placeholder="Enter account password" required>
+                        <button class="btn btn-password-toggle" type="button" data-target="password" title="Show or hide password">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="remember" name="remember">
+                    <label class="form-check-label small text-muted" for="remember">
+                        Remember this workstation for 8 hours
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-login-submit" id="loginBtn">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Sign In to Dashboard
+                </button>
+            </form>
+
+            {% if not config.IS_PRODUCTION %}
+            <div class="demo-credentials-box">
+                <div class="demo-title">
+                    <i class="bi bi-shield-check text-success"></i> Default System Administrator
+                </div>
+                <div>Username: <code>admin</code> &bull; Password: <code>Admin@123</code></div>
+                <div class="text-muted mt-1" style="font-size: 0.72rem;">
+                    * Password hashes stored in MySQL using Werkzeug scrypt. Change password after initial setup.
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="text-center mt-3">
+                <a href="{{ url_for('guest_portal.home') }}" class="small text-muted text-decoration-none">
+                    <i class="bi bi-globe me-1"></i> Looking for the Guest Reservation Portal?
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        // Form submission loading state
+        document.querySelector('form').addEventListener('submit', function() {
+            const btn = document.getElementById('loginBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Authenticating...';
+        });
+    </script>
+</body>
+</html>
+

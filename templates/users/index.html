@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+
+{% block title %}User & Staff Management{% endblock %}
+{% block page_title %}Staff & Access Management{% endblock %}
+
+{% block content %}
+<div class="card-palace mb-4">
+    <div class="card-header-palace">
+        <h5><i class="bi bi-people-fill"></i> Hotel Personnel Directory</h5>
+        <a href="{{ url_for('users.add') }}" class="btn btn-gold btn-sm d-flex align-items-center gap-2">
+            <i class="bi bi-person-plus-fill"></i> Add Staff Account
+        </a>
+    </div>
+
+    <div class="card-body-palace border-bottom bg-light py-3">
+        <form method="GET" action="{{ url_for('users.index') }}" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control" placeholder="Search by name, username, or email..." value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-md-4">
+                <select name="role" class="form-select form-select-sm">
+                    <option value="">All Roles</option>
+                    <option value="Admin" {% if role_filter == 'Admin' %}selected{% endif %}>Administrator</option>
+                    <option value="Manager" {% if role_filter == 'Manager' %}selected{% endif %}>Manager</option>
+                    <option value="Staff" {% if role_filter == 'Staff' %}selected{% endif %}>Front Desk / Staff</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-navy w-100">Filter</button>
+                {% if search or role_filter %}
+                    <a href="{{ url_for('users.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <div class="card-body-palace p-0">
+        {% if users %}
+            <div class="table-responsive">
+                <table class="table table-palace mb-0">
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Full Name</th>
+                            <th>Username</th>
+                            <th>Email & Contact</th>
+                            <th>Assigned Role</th>
+                            <th>Status</th>
+                            <th>Last Active</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td>#{{ u.id }}</td>
+                            <td>
+                                <strong>{{ u.full_name }}</strong>
+                                {% if u.id == session.get('user_id') %}
+                                    <span class="badge bg-primary-subtle text-primary ms-1 small">You</span>
+                                {% endif %}
+                            </td>
+                            <td><code>{{ u.username }}</code></td>
+                            <td>
+                                <div>{{ u.email }}</div>
+                                <small class="text-muted">{{ u.contact_number or 'No phone' }}</small>
+                            </td>
+                            <td>
+                                {% if u.role == 'Admin' %}
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Administrator</span>
+                                {% elif u.role == 'Manager' %}
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Manager</span>
+                                {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Staff</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.status == 'Active' %}
+                                    <span class="badge-status badge-active">Active</span>
+                                {% else %}
+                                    <span class="badge-status badge-inactive">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small class="text-muted">{{ u.last_login or 'Never logged in' }}</small>
+                            </td>
+                            <td>
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-light border dropdown-toggle py-0 px-2" type="button" data-bs-toggle="dropdown">
+                                        Manage
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                        <li><a class="dropdown-item" href="{{ url_for('users.edit', id=u.id) }}"><i class="bi bi-pencil me-2"></i>Edit Details</a></li>
+                                        <li>
+                                            <button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#resetModal{{ u.id }}">
+                                                <i class="bi bi-shield-lock me-2"></i>Reset Password
+                                            </button>
+                                        </li>
+                                        {% if u.id != session.get('user_id') %}
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <form action="{{ url_for('users.toggle_status', id=u.id) }}" method="POST">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button type="submit" class="dropdown-item text-{{ 'danger' if u.status == 'Active' else 'success' }}">
+                                                    <i class="bi bi-power me-2"></i>{{ 'Deactivate Account' if u.status == 'Active' else 'Reactivate Account' }}
+                                                </button>
+                                            </form>
+                                        </li>
+                                        {% endif %}
+                                    </ul>
+                                </div>
+
+                                <!-- Password Reset Modal -->
+                                <div class="modal fade" id="resetModal{{ u.id }}" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <form action="{{ url_for('users.reset_password', id=u.id) }}" method="POST">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <div class="modal-header">
+                                                    <h6 class="modal-title fw-bold">Reset Password for {{ u.username }}</h6>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <div class="mb-3">
+                                                        <label class="form-label">New Password</label>
+                                                        <input type="password" name="new_password" class="form-control" minlength="6" placeholder="Enter new password (min 6 characters)" required>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                    <button type="submit" class="btn btn-sm btn-danger">Confirm Reset</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="bi bi-person-x empty-state-icon"></i>
+                <h6>No users found</h6>
+                <p>No staff accounts matched your filter criteria.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

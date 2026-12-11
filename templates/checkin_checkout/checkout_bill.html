@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block title %}Check-Out Settlement - Room {{ fin.booking.room_number }}{% endblock %}
+{% block page_title %}Guest Departure & Folio Settlement{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card-palace mb-4">
+            <div class="card-header-palace bg-light">
+                <div>
+                    <h5 class="mb-0"><i class="bi bi-receipt text-warning"></i> Final Hotel Bill & Settlement</h5>
+                    <small class="text-muted">Folio Reference: <strong>{{ fin.booking.booking_reference }}</strong></small>
+                </div>
+                <a href="{{ url_for('checkin_checkout.index') }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Cancel / Back
+                </a>
+            </div>
+
+            <!-- Bill Overview -->
+            <div class="card-body-palace border-bottom">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <h6 class="text-muted small fw-bold text-uppercase">Guest Information</h6>
+                        <strong class="fs-6">{{ fin.booking.customer_name }}</strong>
+                        <div class="small text-muted">{{ fin.booking.customer_phone }} &bull; {{ fin.booking.customer_email }}</div>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <h6 class="text-muted small fw-bold text-uppercase">Stay Period</h6>
+                        <strong>Room {{ fin.booking.room_number }}</strong> ({{ fin.booking.room_type_name }})
+                        <div class="small text-muted">In: {{ fin.stay.actual_check_in }} &bull; Out: Today</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Itemized Charges -->
+            <div class="card-body-palace">
+                <h6 class="fw-bold mb-3 text-navy">Itemized Stay Folio</h6>
+                <div class="table-responsive">
+                    <table class="table table-bordered mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Charge Description</th>
+                                <th class="text-end">Calculation Details</th>
+                                <th class="text-end">Amount (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Room Accommodation Charge</td>
+                                <td class="text-end">{{ fin.booking.num_nights }} night(s) &times; ₹{{ "{:,.2f}".format(fin.booking.nightly_rate) }}</td>
+                                <td class="text-end">₹{{ "{:,.2f}".format(fin.base_room_charge) }}</td>
+                            </tr>
+                            {% if fin.total_dining > 0 %}
+                            <tr>
+                                <td>Kitchen Order & Room Service Dining</td>
+                                <td class="text-end">Transferred to Room Folio</td>
+                                <td class="text-end text-primary">+ ₹{{ "{:,.2f}".format(fin.total_dining) }}</td>
+                            </tr>
+                            {% endif %}
+                            {% if fin.extra_charges > 0 %}
+                            <tr>
+                                <td>Additional Amenities & Incidentals</td>
+                                <td class="text-end">-</td>
+                                <td class="text-end">+ ₹{{ "{:,.2f}".format(fin.extra_charges) }}</td>
+                            </tr>
+                            {% endif %}
+                            {% if fin.discount > 0 %}
+                            <tr>
+                                <td>Approved Discount / Concession</td>
+                                <td class="text-end">Promotional Credit</td>
+                                <td class="text-end text-success">- ₹{{ "{:,.2f}".format(fin.discount) }}</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="fw-bold bg-light">
+                                <td colspan="2" class="text-end">Gross Total Billed:</td>
+                                <td class="text-end">₹{{ "{:,.2f}".format(fin.total_billed) }}</td>
+                            </tr>
+                            <tr class="text-success fw-bold">
+                                <td colspan="2" class="text-end">Less: Payments Received to Date:</td>
+                                <td class="text-end">- ₹{{ "{:,.2f}".format(fin.total_paid) }}</td>
+                            </tr>
+                            <tr class="fs-5 fw-bold {% if fin.outstanding_balance > 0 %}table-danger text-danger{% else %}table-success text-success{% endif %}">
+                                <td colspan="2" class="text-end">Net Outstanding Payable:</td>
+                                <td class="text-end">₹{{ "{:,.2f}".format(fin.outstanding_balance) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Settlement & Checkout Form -->
+            <div class="card-body-palace bg-light border-top">
+                <form method="POST" action="{{ url_for('checkin_checkout.perform_checkout', booking_id=fin.booking.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% if fin.outstanding_balance > 0 %}
+                        <div class="alert alert-warning d-flex align-items-center gap-2 mb-3">
+                            <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                            <div>An outstanding balance of <strong>₹{{ "{:,.2f}".format(fin.outstanding_balance) }}</strong> is pending settlement.</div>
+                        </div>
+
+                        <div class="row g-3 mb-3 p-3 bg-white rounded border">
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Settlement Amount (₹) <span class="text-danger">*</span></label>
+                                <input type="number" name="payment_amount" class="form-control fw-bold" step="0.01" value="{{ fin.outstanding_balance }}" max="{{ fin.outstanding_balance }}" required>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Payment Method <span class="text-danger">*</span></label>
+                                <select name="payment_method" class="form-select" required>
+                                    <option value="Cash" selected>Cash</option>
+                                    <option value="UPI">UPI</option>
+                                    <option value="Card">Credit / Debit Card</option>
+                                    <option value="Bank Transfer">Bank Transfer</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Transaction / Receipt Ref</label>
+                                <input type="text" name="transaction_reference" class="form-control" placeholder="e.g. UPI-TXN-1234">
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-success d-flex align-items-center gap-2 mb-3">
+                            <i class="bi bi-check-circle-fill fs-5"></i>
+                            <div>The guest folio is completely paid and settled. Ready for departure.</div>
+                        </div>
+                    {% endif %}
+
+                    <div class="p-3 bg-white rounded border mb-3">
+                        <small class="text-muted d-block mb-1"><strong>Operational Notice:</strong></small>
+                        <small class="text-muted">
+                            Finalizing check-out will:
+                            1) Close this stay record; 
+                            2) Set Room {{ fin.booking.room_number }} status to <strong>Maintenance</strong>; 
+                            3) Automatically create a <strong>Housekeeping Cleaning Task</strong> for room turnover sanitization.
+                        </small>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <a href="{{ url_for('checkin_checkout.index') }}" class="btn btn-light border">Cancel</a>
+                        <button type="submit" class="btn btn-warning px-4 py-2 fw-bold text-dark">
+                            <i class="bi bi-check2-all me-1"></i> Settle Bill & Complete Check-Out
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

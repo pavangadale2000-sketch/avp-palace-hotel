@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}Customer Directory{% endblock %}
+{% block page_title %}Customer Relationship Directory{% endblock %}
+
+{% block content %}
+<div class="card-palace mb-4">
+    <div class="card-header-palace">
+        <h5><i class="bi bi-people-fill"></i> Registered Hotel Guests</h5>
+        <a href="{{ url_for('customers.add') }}" class="btn btn-gold btn-sm d-flex align-items-center gap-2">
+            <i class="bi bi-person-plus-fill"></i> Register New Customer
+        </a>
+    </div>
+
+    <div class="card-body-palace border-bottom bg-light py-3">
+        <form method="GET" action="{{ url_for('customers.index') }}" class="row g-2 align-items-center">
+            <div class="col-md-6">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control" placeholder="Search by name, email, or phone..." value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-md-4">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="Active" {% if status_filter == 'Active' %}selected{% endif %}>Active</option>
+                    <option value="Inactive" {% if status_filter == 'Inactive' %}selected{% endif %}>Inactive</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-navy w-100">Filter</button>
+                {% if search or status_filter %}
+                    <a href="{{ url_for('customers.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <div class="card-body-palace p-0">
+        {% if customers %}
+            <div class="table-responsive">
+                <table class="table table-palace mb-0">
+                    <thead>
+                        <tr>
+                            <th>Customer ID</th>
+                            <th>Full Name</th>
+                            <th>Contact Details</th>
+                            <th>ID Verification</th>
+                            <th>Status</th>
+                            <th>Registered</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in customers %}
+                        <tr>
+                            <td>#{{ c.id }}</td>
+                            <td>
+                                <strong>{{ c.full_name }}</strong>
+                                {% if c.notes %}
+                                    <i class="bi bi-info-circle text-muted ms-1" data-bs-toggle="tooltip" title="{{ c.notes }}"></i>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div><i class="bi bi-envelope me-1 text-muted"></i>{{ c.email }}</div>
+                                <small><i class="bi bi-telephone me-1 text-muted"></i>{{ c.phone }}</small>
+                            </td>
+                            <td>
+                                <div>{{ c.id_type or 'Aadhaar' }}</div>
+                                <code class="small text-muted">{{ c.id_number or 'Not Recorded' }}</code>
+                            </td>
+                            <td>
+                                {% if c.status == 'Active' %}
+                                    <span class="badge-status badge-active">Active</span>
+                                {% else %}
+                                    <span class="badge-status badge-inactive">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td><small class="text-muted">{{ c.created_at.strftime('%d %b %Y') if c.created_at else '-' }}</small></td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('customers.view', id=c.id) }}" class="btn btn-outline-primary" title="View Full Profile">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a href="{{ url_for('customers.edit', id=c.id) }}" class="btn btn-outline-secondary" title="Edit Customer">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="bi bi-person-x empty-state-icon"></i>
+                <h6>No customers found</h6>
+                <p>Register a customer or adjust your search filter.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

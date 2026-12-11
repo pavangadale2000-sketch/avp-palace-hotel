@@ -1,0 +1,193 @@
+/* ==========================================================================
+   AVP PALACE - LOGIN STYLESHEET
+   ========================================================================== */
+
+.login-page-body {
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background-color: #F4F6FA;
+    background-image: url('/static/images/avp-palace.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end; /* Card aligned right on desktop */
+    padding: 40px;
+    position: relative;
+}
+
+.login-container {
+    width: 100%;
+    max-width: 480px;
+    z-index: 10;
+    margin-right: 5%;
+}
+
+.login-card {
+    background: #FFFFFF;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-top: 4px solid #C49A45;
+    border-radius: 16px;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.18);
+    padding: 40px 36px;
+}
+
+.login-brand-header {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.login-brand-crest {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 14px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #C49A45, #E9C46A);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #101D36;
+    font-size: 1.8rem;
+    box-shadow: 0 6px 16px rgba(196, 154, 69, 0.35);
+}
+
+.login-brand-title {
+    font-size: 1.55rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: #101D36;
+    margin: 0;
+    text-transform: uppercase;
+}
+
+.login-brand-subtitle {
+    font-size: 0.72rem;
+    letter-spacing: 2px;
+    color: #C49A45;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-top: 4px;
+    display: block;
+}
+
+.login-welcome-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #263247;
+    margin-top: 18px;
+    margin-bottom: 6px;
+}
+
+.login-welcome-desc {
+    font-size: 0.88rem;
+    color: #68758C;
+    margin-bottom: 24px;
+}
+
+.login-form .form-label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #263247;
+    margin-bottom: 6px;
+}
+
+.login-form .form-control {
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid #CBD5E1;
+    font-size: 0.95rem;
+    color: #1E293B;
+    transition: all 0.2s ease;
+}
+
+.login-form .form-control:focus {
+    border-color: #C49A45;
+    box-shadow: 0 0 0 3px rgba(196, 154, 69, 0.2);
+    outline: none;
+}
+
+.input-group .btn-password-toggle {
+    border: 1px solid #CBD5E1;
+    border-left: none;
+    background-color: #F8FAFC;
+    color: #64748B;
+    padding: 0 14px;
+    border-top-right-radius: 8px;
+    border-bottom-right-radius: 8px;
+}
+
+.input-group .btn-password-toggle:hover {
+    color: #101D36;
+    background-color: #F1F5F9;
+}
+
+.btn-login-submit {
+    background: linear-gradient(135deg, #101D36 0%, #14213D 100%);
+    color: #FFFFFF;
+    border: none;
+    padding: 13px;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    border-radius: 8px;
+    width: 100%;
+    margin-top: 12px;
+    transition: all 0.25s ease;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(16, 29, 54, 0.25);
+}
+
+.btn-login-submit:hover {
+    background: linear-gradient(135deg, #14213D 0%, #0A1224 100%);
+    box-shadow: 0 6px 18px rgba(16, 29, 54, 0.35);
+    transform: translateY(-1px);
+    color: #FFFFFF;
+}
+
+.demo-credentials-box {
+    margin-top: 24px;
+    padding: 14px 16px;
+    background-color: #F8FAFC;
+    border: 1px dashed #CBD5E1;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    color: #475569;
+}
+
+.demo-credentials-box .demo-title {
+    font-weight: 700;
+    color: #101D36;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.demo-credentials-box code {
+    background-color: #E2E8F0;
+    color: #0F172A;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+}
+
+@media (max-width: 991px) {
+    .login-page-body {
+        justify-content: center;
+        padding: 20px;
+    }
+    
+    .login-container {
+        margin-right: 0;
+        max-width: 440px;
+    }
+    
+    .login-card {
+        padding: 30px 24px;
+    }
+}
+

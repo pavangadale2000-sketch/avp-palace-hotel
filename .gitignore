@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+# Secrets & Environment
+.env
+*.env
+!.env.example
+
+# Backups & Reports
+backups/
+*.sql
+*.pdf
+*.docx
+.venv/
+env/
+venv/
+ENV/
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.sublime-workspace
+.DS_Store
+

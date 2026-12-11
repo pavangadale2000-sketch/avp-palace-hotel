@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block title %}KOT Ticket {{ order.kot_reference }}{% endblock %}
+{% block page_title %}Kitchen Order Ticket (KOT){% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+            <a href="{{ url_for('dining.index') }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Orders
+            </a>
+            <button onclick="window.print()" class="btn btn-navy btn-sm">
+                <i class="bi bi-printer me-1"></i> Print Kitchen Slip
+            </button>
+        </div>
+
+        <!-- Printable KOT Slip -->
+        <div class="card-palace p-4 bg-white border" id="printableKot">
+            <div class="text-center border-bottom pb-3 mb-3">
+                <h4 class="fw-bold mb-0 text-navy" style="letter-spacing: 1px;">{{ config.HOTEL_NAME }}</h4>
+                <div class="text-gold fw-bold small text-uppercase">Kitchen Order Ticket</div>
+                <div class="badge bg-dark mt-2 fs-6 px-3 py-1">{{ order.kot_reference }}</div>
+            </div>
+
+            <div class="row g-2 small mb-3 border-bottom pb-2">
+                <div class="col-6">
+                    <span class="text-muted">Destination:</span>
+                    <strong>{% if order.room_number %}Room {{ order.room_number }}{% else %}Dining Room{% endif %}</strong>
+                </div>
+                <div class="col-6 text-end">
+                    <span class="text-muted">Type:</span> <strong>{{ order.order_type }}</strong>
+                </div>
+                <div class="col-6">
+                    <span class="text-muted">Guest:</span> {{ order.customer_name or 'Restaurant Table' }}
+                </div>
+                <div class="col-6 text-end">
+                    <span class="text-muted">Time:</span> {{ order.created_at }}
+                </div>
+                <div class="col-12">
+                    <span class="text-muted">Server / Staff:</span> {{ order.server_name or 'Front Desk' }}
+                </div>
+            </div>
+
+            <div class="table-responsive mb-3">
+                <table class="table table-bordered mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 50px;" class="text-center">Qty</th>
+                            <th>Item Description</th>
+                            <th class="text-end" style="width: 100px;">Price</th>
+                            <th class="text-end" style="width: 100px;">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in items %}
+                        <tr>
+                            <td class="text-center fw-bold fs-6">{{ item.quantity }}</td>
+                            <td>
+                                <strong>{{ item.item_name_snapshot }}</strong>
+                                {% if item.special_notes %}
+                                    <div class="small text-danger">{{ item.special_notes }}</div>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">₹{{ "{:,.2f}".format(item.unit_price_snapshot) }}</td>
+                            <td class="text-end fw-bold">₹{{ "{:,.2f}".format(item.item_total) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="fw-bold bg-light">
+                            <td colspan="3" class="text-end">Grand Total:</td>
+                            <td class="text-end fs-6">₹{{ "{:,.2f}".format(order.total_amount) }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center small text-muted pt-2 border-top">
+                <span>Billing: <strong>{{ 'Transferred to Room Folio' if order.is_billed_to_room else 'Direct Settlement' }}</strong></span>
+                <span>Status: <strong>{{ order.order_status }}</strong></span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
